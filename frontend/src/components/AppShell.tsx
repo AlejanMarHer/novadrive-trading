@@ -1,0 +1,124 @@
+"use client";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { onWaking, useApi } from "@/lib/api";
+import { signOut, useAuth } from "@/lib/auth";
+import { supabaseConfigured } from "@/lib/supabase";
+import type { GlossaryTerm } from "@/lib/types";
+import { GlossaryCtx } from "./Term";
+import { Loading, Notice } from "./ui";
+
+export const DISCLAIMER =
+  "Esta herramienta es de apoyo personal para tomar decisiones informadas. No es asesoría financiera profesional ni reemplaza a un asesor certificado. La decisión final y su ejecución son del usuario. Las rentabilidades pasadas no garantizan rentabilidades futuras.";
+
+const NAV = [
+  { href: "/", label: "Inicio", icon: "⌂" },
+  { href: "/diagnostico", label: "Diagnóstico", icon: "◎" },
+  { href: "/portafolio", label: "Portafolio", icon: "▦" },
+  { href: "/aprender", label: "Aprender", icon: "✎" },
+  { href: "/configuracion", label: "Ajustes", icon: "⚙" },
+];
+
+export function Disclaimer() {
+  return <p className="text-[11px] leading-snug text-slate-500">{DISCLAIMER}</p>;
+}
+
+function WakingBanner() {
+  const [waking, setWaking] = useState(false);
+  useEffect(() => {
+    const off = onWaking(setWaking);
+    return () => {
+      off();
+    };
+  }, []);
+  if (!waking) return null;
+  return (
+    <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900" role="status">
+      El servidor está despertando (el plan gratuito se duerme sin uso). Puede tardar hasta un minuto…
+    </div>
+  );
+}
+
+/** Envuelve todas las páginas privadas: exige sesión con MFA, muestra navegación y el aviso permanente. */
+export function AppShell({ children }: { children: ReactNode }) {
+  const { state } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (state === "signed_out") router.replace("/login");
+    if (state === "needs_mfa") router.replace("/mfa");
+  }, [state, router]);
+
+  if (!supabaseConfigured() && process.env.NODE_ENV === "production") {
+    return <div className="p-6">Falta configurar NEXT_PUBLIC_SUPABASE_URL y NEXT_PUBLIC_SUPABASE_ANON_KEY.</div>;
+  }
+  if (state !== "ready") {
+    return (
+      <div className="mx-auto max-w-md p-6">
+        <Loading text="Verificando tu sesión…" />
+      </div>
+    );
+  }
+  return <ReadyShell pathname={pathname}>{children}</ReadyShell>;
+}
+
+function ReadyShell({ children, pathname }: { children: ReactNode; pathname: string }) {
+  const glossary = useApi<{ terms: GlossaryTerm[] }>("/glossary");
+  const map = useMemo(() => Object.fromEntries((glossary.data?.terms ?? []).map((t) => [t.key, t])), [glossary.data]);
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+
+  return (
+    <GlossaryCtx.Provider value={map}>
+      <WakingBanner />
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <Link href="/" className="font-semibold text-teal-900">
+            Investment Intelligence
+          </Link>
+          <nav className="hidden gap-1 md:flex" aria-label="Principal">
+            {NAV.map((n) => (
+              <Link
+                key={n.href}
+                href={n.href}
+                className={`rounded-lg px-3 py-2 text-sm ${active(n.href) ? "bg-teal-50 font-medium text-teal-900" : "text-slate-600 hover:bg-slate-50"}`}
+              >
+                {n.label}
+              </Link>
+            ))}
+          </nav>
+          <button onClick={signOut} className="text-sm text-slate-500 hover:text-slate-800">
+            Salir
+          </button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl px-4 pb-20 pt-4 md:pb-24">
+        {glossary.error && glossary.error.code === "not_allowed" ? <Notice tone="amber">{glossary.error.message}</Notice> : children}
+        {/* En móvil el aviso va al final de cada página para no tapar el contenido; en escritorio queda fijo abajo. */}
+        <div className="mt-8 border-t border-slate-200 pt-3 md:hidden">
+          <Disclaimer />
+        </div>
+      </main>
+      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white">
+        <div className="mx-auto hidden max-w-5xl px-4 py-2 md:block">
+          <Disclaimer />
+        </div>
+        <nav className="grid grid-cols-5 border-t border-slate-100 md:hidden" aria-label="Principal móvil">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              className={`flex flex-col items-center py-2 text-[11px] ${active(n.href) ? "font-semibold text-teal-800" : "text-slate-500"}`}
+            >
+              <span className="text-lg leading-none" aria-hidden>
+                {n.icon}
+              </span>
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+      </footer>
+    </GlossaryCtx.Provider>
+  );
+}

@@ -1,0 +1,46 @@
+# Límites personales (sección 3 y 12). Son VALORES INICIALES SUGERIDOS: la app no los usa
+# para dimensionar ningún monto hasta que el usuario los revise y confirme explícitamente.
+version: 1
+label: "Valor inicial sugerido – revísalo"
+limits:
+  - key: max_pct_per_asset
+    title: Máximo por activo
+    unit: pct
+    suggested: 0.20
+    min: 0.01
+    max: 1.0
+    explanation: "La parte máxima de tu dinero invertido que pondrías en un solo producto o activo. Evita depender de una sola cosa."
+  - key: max_pct_per_category
+    title: Máximo por categoría que sube y baja
+    unit: pct
+    suggested: 0.60
+    min: 0.0
+    max: 1.0
+    explanation: "La parte máxima en una misma categoría de inversiones volátiles (por ejemplo, ETF y acciones)."
+  - key: max_per_entity_cop
+    title: Máximo por entidad (depósitos)
+    unit: cop
+    suggested_from_parameter: fogafin_coverage_cop
+    min: 0
+    explanation: "Cuánto tener como máximo en depósitos de una misma entidad. Por defecto es el tope vigente del seguro de Fogafín, para que todo quede cubierto."
+  - key: max_pct_usd
+    title: Máximo en dólares
+    unit: pct
+    suggested: 0.30
+    min: 0.0
+    max: 1.0
+    explanation: "La parte máxima expuesta al dólar. Si el dólar baja, esa parte vale menos en pesos."
+  - key: max_pct_speculative
+    title: Límite especulativo total
+    unit: pct
+    suggested: 0.05
+    min: 0.0
+    max: 0.20
+    explanation: "Dinero que podrías perder por completo sin afectar tu vida (laboratorio especulativo). En nivel principiante solo funciona en simulación."
+  - key: max_hypothetical_loss_pct
+    title: Pérdida hipotética máxima aceptable
+    unit: pct
+    suggested: 0.10
+    min: 0.0
+    max: 0.5
+    explanation: "La mayor caída temporal del total invertido que podrías ver sin perder la calma ni vender por miedo."

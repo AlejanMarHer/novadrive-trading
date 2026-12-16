@@ -1,0 +1,77 @@
+# Cuestionario de tolerancia al riesgo (sección 4.1).
+# Contenido versionado: se puede revisar y corregir sin tocar el código.
+# Cada opción suma puntos (1 = más prudente, 4 = más tolerante). "cap" limita el perfil máximo
+# cuando la respuesta muestra que una caída fuerte causaría mucho daño o angustia.
+version: 1
+title: "¿Cómo te sientes frente al riesgo?"
+intro: >
+  No hay respuestas buenas ni malas. Responde pensando en cómo actuarías de verdad,
+  no en cómo te gustaría actuar. Esto nos ayuda a no proponerte nada que te quite el sueño.
+questions:
+  - id: caida_un_mes
+    text: "Si tus $10.000.000 bajaran a $8.000.000 en un mes, ¿qué harías?"
+    options:
+      - {id: a, text: "Vendería todo para no perder más", points: 1, cap: conservador}
+      - {id: b, text: "Esperaría, pero con mucha angustia", points: 2, cap: moderado_conservador}
+      - {id: c, text: "Esperaría tranquilo: sé que puede pasar", points: 3}
+      - {id: d, text: "Invertiría más aprovechando el precio bajo", points: 4}
+  - id: necesidad_dinero
+    text: "¿Cuándo crees que podrías necesitar el dinero que vas a invertir?"
+    options:
+      - {id: a, text: "En menos de 1 año", points: 1, cap: conservador}
+      - {id: b, text: "Entre 1 y 3 años", points: 2}
+      - {id: c, text: "Entre 3 y 5 años", points: 3}
+      - {id: d, text: "En más de 5 años", points: 4}
+  - id: objetivo_principal
+    text: "¿Qué es lo más importante para ti con este dinero?"
+    options:
+      - {id: a, text: "No perder nada, aunque gane poco", points: 1}
+      - {id: b, text: "Ganarle a la inflación con pocos sustos", points: 2}
+      - {id: c, text: "Hacerlo crecer, aceptando algunas bajadas", points: 3}
+      - {id: d, text: "Hacerlo crecer lo más posible, aunque baje mucho a veces", points: 4}
+  - id: experiencia
+    text: "¿Qué has hecho antes con tus ahorros?"
+    options:
+      - {id: a, text: "Solo cuenta de ahorros", points: 1}
+      - {id: b, text: "CDT o fondos de inversión", points: 2}
+      - {id: c, text: "Acciones o fondos que suben y bajan", points: 3}
+      - {id: d, text: "Varios tipos de inversión durante años", points: 4}
+  - id: eleccion_escenarios
+    text: "Para un año, ¿cuál de estas opciones elegirías con $10.000.000?"
+    options:
+      - {id: a, text: "Terminar seguro entre $10.000.000 y $10.500.000", points: 1}
+      - {id: b, text: "Terminar entre $9.700.000 y $11.000.000", points: 2}
+      - {id: c, text: "Terminar entre $9.000.000 y $12.000.000", points: 3}
+      - {id: d, text: "Terminar entre $8.000.000 y $14.000.000", points: 4}
+  - id: estabilidad_ingresos
+    text: "¿Qué tan seguros son tus ingresos de los próximos 12 meses?"
+    options:
+      - {id: a, text: "Nada seguros", points: 1, cap: moderado_conservador}
+      - {id: b, text: "Algo inciertos", points: 2}
+      - {id: c, text: "Bastante seguros", points: 3}
+      - {id: d, text: "Muy seguros", points: 4}
+  - id: noticias_malas
+    text: "Ves en las noticias que los mercados cayeron fuerte esta semana. ¿Qué haces?"
+    options:
+      - {id: a, text: "Reviso todo varias veces al día y me preocupo", points: 1}
+      - {id: b, text: "Me inquieta y pienso en sacar el dinero", points: 2}
+      - {id: c, text: "Reviso mi plan y sigo igual", points: 3}
+      - {id: d, text: "No me afecta, invierto a largo plazo", points: 4}
+  - id: porcentaje_ahorros
+    text: "¿Qué parte de todos tus ahorros representaría esta inversión?"
+    options:
+      - {id: a, text: "Casi todo", points: 1}
+      - {id: b, text: "Más de la mitad", points: 2}
+      - {id: c, text: "Entre una cuarta parte y la mitad", points: 3}
+      - {id: d, text: "Menos de una cuarta parte", points: 4}
+# Bandas de puntaje (8 a 32 puntos). Ordenadas de menor a mayor.
+bands:
+  - {min_score: 8, profile: conservador}
+  - {min_score: 14, profile: moderado_conservador}
+  - {min_score: 20, profile: moderado}
+  - {min_score: 27, profile: arriesgado}
+profile_descriptions:
+  conservador: "Prefieres cuidar lo que tienes, aunque gane poco. Lo tuyo es la liquidez y la renta fija."
+  moderado_conservador: "Aceptas pequeñas variaciones para ganarle a la inflación, con la mayor parte en renta fija."
+  moderado: "Aceptas bajadas temporales a cambio de más crecimiento en objetivos de largo plazo."
+  arriesgado: "Toleras caídas fuertes. Aun así, la app mantiene los límites y la guía paso a paso."

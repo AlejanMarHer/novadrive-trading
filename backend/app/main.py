@@ -1,0 +1,60 @@
+"""Investment Intelligence AI – API.
+
+PROHIBICIÓN ABSOLUTA: esta API no ejecuta operaciones financieras (compra, venta, retiro ni transferencia).
+Una prueba automática recorre todas las rutas y falla si encuentra alguna.
+"""
+from __future__ import annotations
+
+import logging
+
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api import routes_finance, routes_portfolio, routes_user
+from app.core.config import get_settings
+from app.core.logging import setup_logging
+from app.core.ratelimit import RateLimitMiddleware
+from app.core.security import get_current_user
+
+API_PREFIX = "/api/v1"
+
+
+def create_app() -> FastAPI:
+    setup_logging()
+    settings = get_settings()
+    problems = settings.problems()
+    if problems:
+        logging.getLogger("app").warning("Configuración incompleta: %s", "; ".join(problems))
+        if settings.environment == "production":
+            raise RuntimeError("Configuración insegura o incompleta en producción: " + "; ".join(problems))
+
+    app = FastAPI(
+        title="Investment Intelligence AI",
+        version="0.1.0",
+        description="API privada de apoyo a decisiones de inversión. No ejecuta operaciones financieras.",
+        docs_url="/docs" if settings.environment != "production" else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if settings.environment != "production" else None,
+    )
+    app.add_middleware(RateLimitMiddleware, per_minute=settings.rate_limit_per_minute)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in settings.frontend_origin.split(",") if o.strip()],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
+    )
+
+    @app.get("/health", tags=["sistema"])
+    def health():
+        """Sin autenticación y sin datos: solo indica que el proceso está vivo (para Render)."""
+        return {"status": "ok"}
+
+    for module in (routes_user, routes_finance, routes_portfolio):
+        # Toda ruta bajo /api/v1 exige sesión válida, allowlist y MFA (incluso el contenido educativo).
+        app.include_router(module.router, prefix=API_PREFIX, dependencies=[Depends(get_current_user)])
+    return app
+
+
+app = create_app()

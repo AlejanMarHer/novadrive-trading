@@ -1,0 +1,161 @@
+# Glosario en lenguaje simple (sección 6). Contenido versionado y revisable.
+# Las cifras de los ejemplos son ilustrativas (no son tasas ni precios reales) y lo dicen.
+version: 1
+terms:
+  - key: fondo_emergencia
+    term: Fondo de emergencia
+    short: Dinero guardado para imprevistos, que puedes sacar rápido y sin perder.
+    body: >
+      Es tu colchón para cosas inesperadas: perder el empleo, una reparación o un gasto médico.
+      Se guarda en un lugar seguro y disponible (no en inversiones que suben y bajan).
+      Una regla común es tener entre 3 y 12 meses de gastos esenciales; la app propone 6 para empezar.
+    example: "Si gastas $2.000.000 al mes en lo esencial, un fondo de 6 meses son $12.000.000."
+  - key: cdt
+    term: CDT (Certificado de Depósito a Término)
+    short: Le prestas dinero a un banco por un plazo fijo y te paga una tasa pactada.
+    body: >
+      Entregas un monto al banco durante un plazo (por ejemplo 90, 180 o 360 días) y al final te
+      devuelve tu dinero más los intereses. Por lo general no puedes retirarlo antes del vencimiento.
+      Si la entidad está inscrita en Fogafín, el CDT está cubierto por el seguro de depósitos hasta el tope vigente.
+    example: "Ejemplo ilustrativo: $5.000.000 a 1 año con una tasa del 10 % EA darían unos $500.000 de intereses antes de impuestos."
+  - key: tasa_ea
+    term: Tasa efectiva anual (EA)
+    short: Cuánto crece tu dinero en un año, ya incluyendo los intereses sobre intereses.
+    body: >
+      Es la forma más clara de comparar productos, porque ya incluye la capitalización.
+      Siempre pide la tasa en EA; si te dan una tasa "nominal", la app la convierte por ti.
+    example: "Con 10 % EA, $1.000.000 se convierten en $1.100.000 al cabo de un año (antes de impuestos)."
+  - key: tasa_nominal
+    term: Tasa nominal
+    short: Una tasa anual "de papel" que se reparte en periodos; no incluye el interés sobre interés.
+    body: >
+      Por ejemplo, una tasa nominal mes vencido se divide entre 12 meses y se paga cada mes.
+      Como no incluye la capitalización, parece menor que su equivalente EA. Para comparar, conviértela a EA.
+    example: "Ejemplo ilustrativo: 9,57 % nominal mes vencido equivale aproximadamente a 10 % EA."
+  - key: inflacion
+    term: Inflación
+    short: Cuánto suben los precios en general; hace que tu dinero compre menos con el tiempo.
+    body: >
+      En Colombia se mide con el IPC (Índice de Precios al Consumidor), que publica el DANE.
+      Si tu dinero rinde menos que la inflación, en la práctica pierdes poder de compra.
+    example: "Si la inflación fuera del 5 %, lo que hoy cuesta $1.000.000 costaría unos $1.050.000 en un año."
+  - key: rentabilidad_real
+    term: Rentabilidad real
+    short: Lo que de verdad ganas después de descontar la inflación.
+    body: >
+      Se calcula con la fórmula de Fisher: (1 + rentabilidad) ÷ (1 + inflación) − 1.
+      Es la medida que dice si tu poder de compra creció.
+    example: "Ejemplo ilustrativo: si ganas 10 % y la inflación es 5 %, tu rentabilidad real es cerca de 4,8 %."
+  - key: retencion_fuente
+    term: Retención en la fuente
+    short: Un cobro anticipado del impuesto de renta que el banco descuenta de tus intereses.
+    body: >
+      Cuando un CDT o una cuenta te pagan intereses, la entidad puede descontar un porcentaje y
+      entregarlo a la DIAN. No es un costo adicional: es un anticipo de tu impuesto de renta.
+      La tarifa la fija la ley y puede cambiar; la app la guarda como parámetro con su fuente y fecha.
+      Confirma tu caso con un contador.
+    example: "Si tus intereses son $500.000 y la retención fuera del 4 %, te descontarían $20.000."
+  - key: gmf
+    term: GMF (4 por mil)
+    short: Impuesto de 4 pesos por cada 1.000 que sacas o mueves en el sistema financiero.
+    body: >
+      El Gravamen a los Movimientos Financieros se cobra en muchos retiros y transferencias.
+      Hay cuentas que pueden marcarse como exentas hasta cierto monto; pregunta en tu banco.
+    example: "Mover $5.000.000 puede costar $20.000 de GMF."
+  - key: liquidez
+    term: Liquidez
+    short: Qué tan rápido y barato puedes convertir una inversión en dinero disponible.
+    body: >
+      Una cuenta de ahorros es muy líquida; un CDT no, porque debes esperar al vencimiento.
+      El dinero que podrías necesitar pronto debe estar en productos líquidos.
+    example: "Si necesitas $3.000.000 el próximo mes, no conviene tenerlos en un CDT a 1 año."
+  - key: volatilidad
+    term: Volatilidad
+    short: Qué tanto sube y baja el valor de una inversión.
+    body: >
+      Más volatilidad significa más incertidumbre: el valor puede subir mucho, pero también caer.
+      No es buena ni mala en sí misma; depende de tu plazo y de tu tranquilidad.
+    example: "Una inversión muy volátil puede pasar de $10.000.000 a $8.500.000 en semanas y luego recuperarse... o no."
+  - key: maxima_caida
+    term: Máxima caída (drawdown)
+    short: La mayor bajada que tuvo una inversión desde un pico hasta su punto más bajo.
+    body: >
+      Ayuda a imaginar lo peor que ha pasado. La app la traduce a pesos sobre tu propio monto.
+      Que haya pasado antes no significa que no pueda ser peor en el futuro.
+    example: "Una máxima caída del 30 % sobre $10.000.000 significa ver tu inversión en $7.000.000 en algún momento."
+  - key: diversificacion
+    term: Diversificación
+    short: Repartir el dinero entre varias inversiones para no depender de una sola.
+    body: >
+      Si una inversión va mal, las demás pueden compensar. No elimina el riesgo, pero lo reduce.
+    example: "En lugar de $10.000.000 en una sola acción, un ETF reparte ese dinero entre cientos de empresas."
+  - key: etf
+    term: ETF (fondo cotizado)
+    short: Un fondo que compra muchas acciones o bonos a la vez y se compra como una acción.
+    body: >
+      Un ETF amplio sigue un índice (por ejemplo, las empresas más grandes de un país) y permite
+      diversificar con poco dinero y costos bajos. Su valor sube y baja: es para plazos largos.
+    example: "Con $1.000.000 en un ETF amplio quedas expuesto a muchas empresas a la vez."
+  - key: riesgo_cambiario
+    term: Riesgo cambiario
+    short: Lo que puede pasar con tu inversión en pesos porque el dólar sube o baja.
+    body: >
+      Si inviertes en dólares, tu resultado en pesos depende también de la tasa de cambio (TRM).
+      Si el dólar baja frente al peso, tu inversión vale menos en pesos aunque no haya cambiado en dólares.
+    example: "USD 1.000 valen $4.000.000 con un dólar a $4.000, pero $3.600.000 si baja a $3.600."
+  - key: fogafin
+    term: Fogafín
+    short: La entidad que administra el seguro de depósitos en Colombia.
+    body: >
+      Si una entidad inscrita quiebra, el seguro de depósitos devuelve tus ahorros (cuentas, CDT)
+      hasta un tope por persona y por entidad. La app guarda ese tope como parámetro con fecha de verificación.
+      Los fondos de inversión colectiva no son depósitos: verifica si aplica o no.
+    example: "Si el tope es de $50.000.000 y tienes $60.000.000 en un solo banco, $10.000.000 quedarían por fuera."
+  - key: sfc
+    term: Superintendencia Financiera (SFC)
+    short: El organismo del Estado que vigila a bancos, fondos y comisionistas en Colombia.
+    body: >
+      Antes de invertir, verifica que la entidad esté vigilada por la SFC en su consulta oficial.
+      La SFC también publica advertencias sobre entidades no autorizadas.
+    example: "Si alguien te ofrece rentabilidades altas 'garantizadas' y no aparece como vigilado, es una señal de alerta."
+  - key: perfil_riesgo
+    term: Perfil de riesgo
+    short: Cuánta variación en tu dinero puedes aguantar sin perder la tranquilidad ni el plan.
+    body: >
+      Se determina con el cuestionario. Si el cuestionario sale más conservador que lo que configuraste,
+      la app usa el más conservador hasta que decidas cambiarlo de forma consciente.
+    example: "Un perfil conservador prioriza no perder; uno moderado acepta bajadas temporales por más crecimiento."
+  - key: capital_invertible
+    term: Capital realmente invertible
+    short: Lo que queda después de apartar tu fondo de emergencia, gastos próximos y deudas caras.
+    body: >
+      No todo el dinero que tienes es para invertir. La app aparta primero lo que necesitas para estar
+      tranquilo y te muestra cuánto queda de verdad.
+    example: "Tienes $15.000.000; faltan $3.000.000 para el fondo y $2.000.000 para un gasto en 6 meses: invertibles $10.000.000."
+  - key: horizonte
+    term: Horizonte de inversión
+    short: Cuánto tiempo falta para que necesites el dinero.
+    body: >
+      Corto plazo es menos de 1 año; mediano, de 1 a 5 años; largo, más de 5 años.
+      Mientras más corto el horizonte, más seguro y líquido debe ser el producto.
+    example: "La cuota inicial de vivienda en 4 años es un objetivo de mediano plazo."
+  - key: puntuacion_vs_probabilidad
+    term: Puntuación vs. probabilidad
+    short: Una puntuación ordena oportunidades; no es la probabilidad de ganar.
+    body: >
+      Que una oportunidad tenga 80 puntos no significa 80 % de probabilidad de ganar dinero.
+      Solo indica que cumple mejor ciertos criterios (riesgo, costos, liquidez, calidad de datos).
+    example: "Un CDT con 85 puntos y un ETF con 85 puntos no son comparables entre sí."
+  - key: interes_compuesto
+    term: Interés compuesto
+    short: Ganar intereses sobre los intereses que ya ganaste.
+    body: >
+      Con el tiempo, el crecimiento se acelera porque cada año se calcula sobre un monto mayor.
+    example: "Ejemplo ilustrativo: $1.000.000 al 10 % EA son $1.100.000 en un año y $1.210.000 en dos."
+  - key: fic
+    term: Fondo de inversión colectiva (FIC)
+    short: Un fondo que junta el dinero de muchas personas y lo invierte según un reglamento.
+    body: >
+      Su rentabilidad varía y no está garantizada. Revisa el reglamento y la ficha técnica: comisión de
+      administración, pacto de permanencia y plazo para retirar. Un fondo no es un depósito bancario.
+    example: "Un fondo de liquidez suele permitir retirar en uno o pocos días, pero su valor puede variar."

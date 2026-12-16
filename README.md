@@ -1,0 +1,57 @@
+# Investment Intelligence AI
+
+Aplicación web **privada y de un solo usuario** que ayuda a una persona en Colombia, sin formación financiera, a tomar decisiones de inversión informadas. **Nunca ejecuta operaciones**: no compra, no vende, no transfiere. Solo diagnostica, explica, propone y registra.
+
+> Esta herramienta es de apoyo personal para tomar decisiones informadas. No es asesoría financiera profesional ni reemplaza a un asesor certificado. La decisión final y su ejecución son del usuario. Las rentabilidades pasadas no garantizan rentabilidades futuras.
+
+## Estado
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0 | Arquitectura, ADR, verificación de proveedores | Hecha ([docs/arquitectura.md](docs/arquitectura.md), [docs/adr](docs/adr), [docs/proveedores.md](docs/proveedores.md)) |
+| 1 | «Mi base financiera»: acceso con MFA, diagnóstico, semáforo, capital invertible, objetivos, «¿Qué hago hoy?», glosario, portafolio manual, diario de decisiones | Código y pruebas listos. **Despliegue pendiente**: necesita tus cuentas de Supabase, Render y Vercel ([docs/despliegue.md](docs/despliegue.md)) |
+| 2 | Renta fija guiada (CDT, fondos de liquidez), BanRep/SFC, ofertas CDT manuales, guía de 10 pasos, worker, Telegram, copias de seguridad | Pendiente |
+| 3 | ETF, Twelve Data, SEC EDGAR, explicaciones con Gemini | Pendiente |
+| 4 | Laboratorio especulativo (Binance, solo lectura) | Pendiente |
+| 5 | Endurecimiento de seguridad | Pendiente |
+| 6 | Alternativas | Pendiente |
+
+## Estructura
+
+```
+backend/    API FastAPI (Python 3.13), motor de diagnóstico, migraciones Alembic (única fuente del esquema y del RLS)
+frontend/   Next.js 15 + TypeScript + Tailwind, móvil primero. Solo habla con la API y con Supabase Auth
+docs/       Arquitectura, ADR, proveedores, costos, instalación, despliegue, guía de usuario
+render.yaml Blueprint de la API en Render (Frankfurt)
+.env.example Todas las variables, vacías
+```
+
+## Probarlo en tu computador
+
+Resumen (detalle en [docs/instalacion.md](docs/instalacion.md)):
+
+```bash
+cd backend && python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
+```
+
+```bash
+TEST_ADMIN_DATABASE_URL=postgresql://postgres:<clave>@127.0.0.1:5432/postgres pytest -q
+```
+
+```bash
+cd frontend && npm ci && npm run typecheck && npm test && npm run build
+```
+
+## Reglas que el código hace cumplir con pruebas
+
+- No existe ningún endpoint de ejecución financiera (comprar, vender, transferir, retirar, ordenar…): `backend/tests/test_policies.py` falla si aparece uno.
+- Ningún texto usa lenguaje de urgencia («compra ya», «última oportunidad», «no te lo pierdas»…), ni en la API ni en el frontend.
+- No hay secretos en el código.
+- Todas las tablas tienen RLS activo y los roles públicos de Supabase (`anon`, `authenticated`) no pueden leer ni escribir nada.
+- La API rechaza tokens sin MFA (`aal2`), vencidos, con firma ajena o de correos fuera de la lista permitida.
+- Ningún dato financiero se inventa: tasas, tarifas y límites guardan fuente y fecha; los valores sugeridos dicen «Valor inicial sugerido – revísalo» y exigen confirmación.
+
+## Documentación
+
+- [Arquitectura](docs/arquitectura.md) · [Decisiones (ADR)](docs/adr) · [Proveedores verificados](docs/proveedores.md) · [Costos](docs/costos.md)
+- [Instalación local](docs/instalacion.md) · [Despliegue](docs/despliegue.md) · [Guía para principiantes](docs/guia-usuario.md)

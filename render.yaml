@@ -1,0 +1,40 @@
+# Blueprint de Render. Crea la API en Frankfurt (ver docs/adr/0003-region-frankfurt.md).
+# Los secretos se marcan sync: false: Render los pide en el panel y nunca quedan en el repositorio.
+# Las migraciones NO se corren aquí: se ejecutan a mano con el rol dueño (docs/despliegue.md).
+services:
+  - type: web
+    name: iia-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      - key: ENVIRONMENT
+        value: production
+      - key: REQUIRE_MFA
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: ALLOWED_EMAILS
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false
+
+  # Fase 2: worker con APScheduler + cola en Postgres (sin Redis).
+  # Render no tiene plan gratuito para background workers: costo en docs/costos.md.
+  # - type: worker
+  #   name: iia-worker
+  #   runtime: python
+  #   plan: starter
+  #   region: frankfurt
+  #   rootDir: backend
+  #   buildCommand: pip install -r requirements.txt
+  #   startCommand: python -m app.worker

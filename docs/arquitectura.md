@@ -1,0 +1,61 @@
+# Arquitectura
+
+## Vista general
+
+```
+ Navegador (celular o computador)
+   │  1. Inicia sesión con correo + contraseña + código TOTP
+   ▼
+ Supabase Auth ──── emite JWT (aal2) ────┐
+   ▲                                     │
+   │ solo autenticación                  │ 2. Authorization: Bearer <JWT>
+   │                                     ▼
+ Frontend Next.js (Vercel) ─────────► API FastAPI (Render, Frankfurt)
+   no llama a ningún proveedor           │ valida firma (JWKS), audiencia, emisor,
+   financiero                            │ correo permitido y MFA en cada petición
+                                         ▼
+                              PostgreSQL de Supabase
+                              rol app_api → app_backend (sin BYPASSRLS)
+                              RLS activo en todas las tablas
+                              anon/authenticated: sin ningún permiso
+
+ Fase 2+: worker (Render, Frankfurt) con cola en Postgres + APScheduler → BanRep, SFC, Telegram…
+```
+
+## Principios
+
+1. **Decide la persona, no la app.** No hay endpoints de ejecución. La respuesta «No invertir todavía» es válida y frecuente.
+2. **Nada inventado.** Cada tasa, tarifa o límite viene del usuario o de una fuente con fecha. Si falta un dato, la app lo dice y no hace la comparación (por ejemplo, sin tasa de referencia de CDT no clasifica una deuda como cara: muestra semáforo amarillo y pide el dato).
+3. **Primero la base.** El motor sigue una cascada: fondo de emergencia → gastos grandes de los próximos 12 meses → deudas caras → recién ahí, capital invertible.
+4. **Seguridad por capas.** MFA obligatorio, lista de un solo correo, JWT verificado en la API, rol de base de datos con privilegios mínimos, RLS con denegación por defecto, CORS a un solo origen, límite de peticiones, registros sin datos sensibles, auditoría de solo inserción.
+5. **Alembic es la única fuente del esquema**, incluido el RLS y los permisos. Nada se crea a mano en el panel de Supabase salvo la contraseña del rol `app_api`.
+
+## Backend (`backend/app`)
+
+| Módulo | Qué hace |
+|---|---|
+| `core/` | Configuración por variables de entorno, verificación de JWT, conexión a BD, límite de peticiones, registros con datos ocultos |
+| `quant/fixed_income.py` | Conversión de tasas (EA, nominal vencida y anticipada), tasa real, rendimiento neto con retención y GMF, costo de deuda |
+| `quant/risk_profile.py` | Cuestionario de perfil de riesgo con puntaje por bandas y topes |
+| `quant/diagnostics.py` | Motor del diagnóstico: flujo de caja, fondo de emergencia, regla de deudas, cascada, capital invertible, semáforo, propuesta por horizontes |
+| `quant/portfolio.py` | Resumen del portafolio manual: total en COP, USD aparte, concentración por entidad frente a la cobertura de Fogafín, vencimientos |
+| `content/*.yaml` | Textos en español sencillo, glosario, cuestionario y límites sugeridos, versionados con el código |
+| `services/` | Casos de uso: diagnóstico, «¿Qué hago hoy?», perfil, parámetros, auditoría |
+| `api/` | Rutas bajo `/api/v1`, todas con autenticación |
+| `alembic/` | Migraciones: tablas, restricciones, semillas de parámetros con estado de verificación, RLS y permisos |
+
+### Modelo de datos (Fase 1)
+
+`investor_profiles`, `financial_diagnostics` (solo inserción: cada diagnóstico es una foto), `goals`, `debts`, `risk_questionnaire_responses`, `user_limits`, `learning_progress`, `portfolio_positions`, `decision_journal`, `app_parameters` (valor + unidad + fuente + URL + fecha + estado `verificado | pendiente_verificar | sugerido | sin_valor`), `audit_logs` (solo inserción).
+
+## Frontend (`frontend/src`)
+
+Next.js con App Router, todo del lado del cliente detrás de `AppShell`, que exige sesión con MFA. Páginas: Inicio («¿Qué hago hoy?»), Diagnóstico (asistente de 9 pasos con borrador local), Portafolio (posiciones y diario de decisiones), Aprender (glosario) y Ajustes (perfil, límites, parámetros con fuente y fecha, seguridad, estado del sistema). El aviso legal aparece en todas las páginas. Los términos técnicos tienen un «?» con la explicación del glosario.
+
+Cabeceras de seguridad (CSP, `X-Frame-Options: DENY`, etc.) en `next.config.mjs`. La CSP solo permite conectarse a la propia app, a la API y a Supabase.
+
+## Fases siguientes
+
+- **Fase 2**: worker separado (`python -m app.worker`) con tabla `job_queue` en Postgres (`SELECT … FOR UPDATE SKIP LOCKED`) y APScheduler; adaptadores BanRep (tasas, inflación) y SFC; ofertas de CDT ingresadas a mano; guía de 10 pasos para abrir un CDT; alertas de vencimiento por Telegram; copias de seguridad.
+- **Fase 3**: adaptadores Twelve Data y SEC EDGAR, explicaciones con Gemini (nivel pago), siempre con la fuente citada.
+- **Fase 4**: laboratorio especulativo con datos de Binance (solo lectura, API en Frankfurt), con tope de porcentaje confirmado por el usuario.

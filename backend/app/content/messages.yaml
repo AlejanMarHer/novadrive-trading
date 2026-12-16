@@ -1,0 +1,91 @@
+# Textos de la interfaz generados a partir de los códigos del motor.
+# Reglas: lenguaje simple, sin urgencia ni presión (hay una prueba automática que lo revisa).
+# Los valores entre llaves los pone el motor: montos en pesos, tasas en %, meses y cantidades.
+version: 1
+
+traffic_light:
+  rojo:
+    title: "Primero, la base"
+    text: "Antes de invertir conviene fortalecer tu base financiera. Por ahora solo tiene sentido guardar dinero en productos seguros y fáciles de retirar."
+  amarillo:
+    title: "Liquidez y renta fija"
+    text: "Tu base está bien. Puedes considerar productos de renta fija (como CDT o fondos de liquidez), siguiendo la guía paso a paso."
+  verde:
+    title: "Puedes diversificar con moderación"
+    text: "Tu base está lista. Para objetivos de más de 5 años puedes considerar una parte en ETF amplios y diversificados, siempre con la guía paso a paso."
+
+reasons:
+  flujo_negativo: "Tus gastos esenciales y cuotas superan tus ingresos en {deficit} al mes."
+  fondo_incompleto: "A tu fondo de emergencia le faltan {faltante} para llegar a {objetivo}."
+  deudas_caras: "Tienes {saldo} en deudas que cuestan más de lo que razonablemente rendiría una inversión moderada."
+  deudas_sin_evaluar: "Hay {n} deuda(s) que no podemos comparar porque falta la tasa de referencia de CDT (regístrala en Configuración)."
+  sin_cuestionario: "Aún no has hecho el cuestionario de riesgo; asumimos un perfil moderado-conservador."
+  perfil_conservador: "Tu perfil es conservador: lo más coherente es liquidez y renta fija."
+  sin_objetivo_largo_plazo: "No tienes objetivos a más de 5 años; para plazos cortos y medianos lo prudente es renta fija."
+  sin_capital_invertible: "Hoy no queda dinero disponible para invertir después de apartar tus reservas."
+  base_lista: "Tienes fondo de emergencia completo, sin deudas caras y con objetivos de largo plazo."
+
+warnings:
+  ingresos_variables_fondo: "Tus ingresos no son fijos. Muchas personas en tu situación prefieren un fondo de 9 a 12 meses (hoy tienes {meses})."
+  falta_tasa_referencia_deudas: "Para saber si conviene pagar primero tus deudas necesitamos una tasa de referencia de CDT con su fuente y fecha."
+  gastos_despues_12m_como_objetivo: "Algunos gastos previstos son para dentro de más de 12 meses: regístralos mejor como objetivos."
+
+waterfall:
+  fondo_emergencia: "Completar el fondo de emergencia"
+  gastos_proximos_12m: "Gastos grandes de los próximos 12 meses"
+  deudas_caras: "Pagar deudas caras"
+
+vehicles:
+  liquidez: "Liquidez: cuenta de ahorros remunerada o fondo de liquidez, para retirar cuando lo necesites."
+  renta_fija: "Renta fija: CDT o fondos de renta fija con plazo acorde a tu objetivo."
+  renta_fija_y_etf: "Renta fija y, para una parte, ETF amplios y diversificados (solo a más de 5 años)."
+
+actions:
+  completar_diagnostico:
+    title: "Completa tu diagnóstico financiero"
+    text: "Son 5 a 10 minutos. Con eso sabremos cuánto dinero puedes invertir de verdad y qué hacer primero."
+    link: "/diagnostico"
+  revisar_presupuesto:
+    title: "Revisa tu presupuesto antes de invertir"
+    text: "Tus gastos esenciales y cuotas superan tus ingresos en {deficit} al mes. Equilibrar esto es el primer paso."
+    link: "/diagnostico"
+  fondo_inicial:
+    title: "Empieza tu fondo de emergencia"
+    text: "Te faltan {faltante} para tener al menos {meses} mes(es) de gastos guardados en un lugar seguro y disponible."
+    link: "/diagnostico"
+  pagar_deuda_cara:
+    title: "Prioriza pagar tu deuda «{nombre}»"
+    text: "Te cuesta unos {diferencia} al año más de lo que rendiría ese mismo dinero en un CDT de referencia (tasa de la deuda: {tasa} EA)."
+    link: "/diagnostico"
+  completar_fondo:
+    title: "Completa tu fondo de emergencia"
+    text: "Te faltan {faltante}. Cuando esté completo, podrás empezar a invertir con tranquilidad."
+    link: "/diagnostico"
+  hacer_cuestionario:
+    title: "Responde el cuestionario de riesgo"
+    text: "Son 8 preguntas sencillas. Nos ayudan a proponerte solo lo que encaja contigo."
+    link: "/diagnostico?paso=riesgo"
+  confirmar_limites:
+    title: "Revisa y confirma tus límites personales"
+    text: "Son valores iniciales sugeridos. Léelos con calma y ajústalos a tu gusto antes de usarlos."
+    link: "/configuracion#limites"
+  vencimiento_proximo:
+    title: "Tu inversión «{nombre}» vence en {dias} día(s)"
+    text: "Revisa con calma si quieres renovarla, cambiarla o dejar el dinero disponible."
+    link: "/portafolio"
+  repetir_diagnostico:
+    title: "Es buen momento para repetir tu diagnóstico"
+    text: "Han pasado {meses} meses desde el último. Tus ingresos, gastos u objetivos pueden haber cambiado."
+    link: "/diagnostico"
+  revisar_diario:
+    title: "Revisa una decisión pasada"
+    text: "Hace {meses} meses registraste «{titulo}». Compara lo que esperabas con lo que pasó."
+    link: "/portafolio#diario"
+  revisar_propuesta:
+    title: "Revisa tu propuesta por horizontes"
+    text: "Tienes {invertible} disponibles para invertir. Mira cómo se repartirían según tus objetivos; es una propuesta para revisar, no una orden."
+    link: "/diagnostico?paso=resultado"
+  plan_en_orden:
+    title: "Hoy no hay nada que hacer"
+    text: "Tu plan está en orden. Mantener la calma también es una buena decisión."
+    link: "/"

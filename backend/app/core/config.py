@@ -1,0 +1,80 @@
+"""Configuración de la aplicación, leída solo de variables de entorno.
+
+Ningún secreto tiene valor por defecto. Ver `.env.example` en la raíz del repositorio.
+"""
+from __future__ import annotations
+
+from functools import lru_cache
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    environment: str = Field(default="development", description="development | test | production")
+
+    # Base de datos: el backend se conecta con un rol de privilegios mínimos (app_api → app_backend).
+    database_url: str = ""
+    # Solo para migraciones (rol dueño de las tablas). Nunca se usa en peticiones.
+    migrations_database_url: str = ""
+
+    # Supabase Auth. Se valida el JWT en cada petición.
+    supabase_url: str = ""  # https://<ref>.supabase.co
+    supabase_jwks_url: str = ""  # por defecto {supabase_url}/auth/v1/.well-known/jwks.json
+    supabase_jwks_json: str = ""  # alternativa: claves públicas copiadas (JSON de un JWKS)
+    supabase_jwt_secret: str = ""  # solo proyectos con secreto compartido (HS256) heredado
+    jwt_audience: str = "authenticated"
+
+    # Allowlist de un solo usuario (o pocos). Correos separados por comas.
+    allowed_emails: str = ""
+    require_mfa: bool = True
+
+    # CORS: solo el dominio del frontend.
+    frontend_origin: str = "http://localhost:3000"
+
+    rate_limit_per_minute: int = 300
+
+    @field_validator("environment")
+    @classmethod
+    def _env(cls, v: str) -> str:
+        v = v.strip().lower()
+        if v not in {"development", "test", "production"}:
+            raise ValueError("ENVIRONMENT debe ser development, test o production")
+        return v
+
+    @property
+    def allowed_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.allowed_emails.split(",") if e.strip()}
+
+    @property
+    def jwt_issuer(self) -> str:
+        return f"{self.supabase_url.rstrip('/')}/auth/v1" if self.supabase_url else ""
+
+    @property
+    def effective_jwks_url(self) -> str:
+        if self.supabase_jwks_url:
+            return self.supabase_jwks_url
+        return f"{self.jwt_issuer}/.well-known/jwks.json" if self.supabase_url else ""
+
+    def problems(self) -> list[str]:
+        """Errores de configuración que impiden operar de forma segura."""
+        out: list[str] = []
+        if not self.database_url:
+            out.append("Falta DATABASE_URL")
+        if not self.allowed_email_set:
+            out.append("Falta ALLOWED_EMAILS: nadie podría entrar")
+        if not (self.supabase_jwks_json or self.supabase_jwt_secret or self.supabase_url):
+            out.append("Falta SUPABASE_URL (o SUPABASE_JWKS_JSON / SUPABASE_JWT_SECRET)")
+        if self.environment == "production":
+            if not self.require_mfa:
+                out.append("En producción REQUIRE_MFA debe ser true")
+            if "localhost" in self.frontend_origin:
+                out.append("En producción FRONTEND_ORIGIN no puede ser localhost")
+        return out
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
