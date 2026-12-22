@@ -14,6 +14,7 @@ from app.models import AlertPreferences, Asset, Evaluation, Fundamental, Investo
 from app.providers import alphavantage, edgar, socrata
 from app.providers.base import NO_DISPONIBLE, VIGENTE, ProviderError, classify
 from app.providers.official import PROVIDERS
+from app.quant.comparison import Compared, Peer, compare, lived_crisis, reference_for
 from app.quant.etf import MODEL_VERSION, WINDOW_YEARS, Costs, etf_metrics, etf_outcome, to_cop
 from app.quant.fixed_income import real_rate, round_cop
 from app.quant.scoring import Score, score_cdt, score_fundamentals, score_market_asset
@@ -188,6 +189,30 @@ def snapshots(db: Session) -> tuple[dict, dict, dict]:
     )
 
 
+def _peer(asset: Asset, e: Evaluation) -> Peer:
+    m = e.metrics
+    return Peer(asset.symbol, asset.category, asset.broad, date.fromisoformat(m["from"]), m["max_drawdown"], [(date.fromisoformat(x["d"]), x["v"]) for x in m.get("chart", [])])
+
+
+def etf_peers(db: Session, evaluations: dict) -> list[Peer]:
+    return [_peer(a, evaluations[a.id]) for a in active_assets(db) if a.kind == "etf" and a.id in evaluations]
+
+
+def crisis_note(asset: Asset, metrics: dict | None, peers: list[Peer]) -> dict | None:
+    """Aviso cuando la historia no incluye completa la crisis de 2008. En un ETF trae además la caída de uno más antiguo."""
+    if metrics is None or lived_crisis(date.fromisoformat(metrics["from"])):
+        return None
+    c, start = load("opportunities")["crisis"], date.fromisoformat(metrics["from"])
+    ref = reference_for(Peer(asset.symbol, asset.category, asset.broad, start, metrics["max_drawdown"], []), peers) if asset.kind == "etf" else None
+    if ref is None:
+        return {"symbol": None, "fall": metrics["max_drawdown"], "text": c["sin_referencia"].format(anio=start.year)}
+    key = "misma_clase" if ref.category == asset.category else "otra_clase"
+    return {
+        "symbol": ref.symbol, "fall": min(ref.worst_fall, metrics["max_drawdown"]),
+        "text": fill(c[key], {"anio": str(start.year), "simbolo": ref.symbol, "caida": abs(ref.worst_fall)}),
+    }
+
+
 def price_status(price: PriceHistory | None, today: date, params: dict) -> str:
     return classify(price.as_of if price else None, today, int(param_value(params, "etf_stale_days", 6)))
 
@@ -259,7 +284,7 @@ def _texts(score: Score, simple_word: str) -> dict:
     }
 
 
-def asset_view(db: Session, asset: Asset, snaps: tuple, params: dict, today: date, inflation: float | None, misfit: list[str]) -> dict:
+def asset_view(db: Session, asset: Asset, snaps: tuple, params: dict, today: date, inflation: float | None, misfit: list[str], peers: list[Peer], compared: dict[str, Compared]) -> dict:
     price, evaluation, fund = (s.get(asset.id) for s in snaps)
     c = load("opportunities")
     p_status, e_status = price_status(price, today, params), evaluation_status(evaluation, today)
@@ -271,14 +296,20 @@ def asset_view(db: Session, asset: Asset, snaps: tuple, params: dict, today: dat
         excluded.append("desactualizado")
     elif (m["traded_usd"] or 0) < float(param_value(params, "etf_min_traded_usd", 1e7)):
         excluded.append("iliquido")
-    score = None
+    elif asset.kind == "etf" and asset.symbol not in compared:
+        excluded.append("sin_comparacion")
+    score, same, crisis = None, compared.get(asset.symbol), crisis_note(asset, m, peers)
     if not excluded and not misfit:
         ratio = float(asset.expense_ratio) if asset.expense_ratio is not None else None
         health = score_fundamentals(fund.metrics, price_to_earnings(price, fund, evaluation)) if fund else None
-        s = score_market_asset(m, _real_ea(m, tax_rates(params), inflation), ratio, True, health, asset.kind)
+        fair = m | {"base": same.base, "losing_share": same.losing_share, "max_drawdown": same.max_drawdown, "years": same.years} if same else m
+        s = score_market_asset(fair, _real_ea(fair, tax_rates(params), inflation), ratio, True, health, asset.kind, crisis is None)
         score = _texts(s, asset.symbol)
+        if same:
+            score["compared_text"] = c["crisis"]["comparacion"].format(desde=same.since.year, riesgo=same.risk_since.year)
+    known_fall = None if m is None or (crisis and crisis["symbol"] is None) else crisis["fall"] if crisis else m["max_drawdown"]
     return {
-        "class": asset.kind, "horizon": "largo", "risk": "medio" if m and asset.broad and m["max_drawdown"] > DEEP_FALL else "alto", "symbol": asset.symbol, "id": str(asset.id), "name": asset.name, "category_label": c["asset_categories"][asset.category],
+        "class": asset.kind, "horizon": "largo", "risk": "medio" if asset.broad and known_fall is not None and known_fall > DEEP_FALL else "alto", "symbol": asset.symbol, "id": str(asset.id), "name": asset.name, "category_label": c["asset_categories"][asset.category],
         "broad": asset.broad, "has_guide": asset.kind == "etf" and asset.broad, "own": asset.origin == "usuario",
         "price": {
             "close": float(price.close), "as_of": price.as_of.isoformat(), "source": price.source, "status": p_status, "kind": "cierre de mercado",
@@ -286,7 +317,7 @@ def asset_view(db: Session, asset: Asset, snaps: tuple, params: dict, today: dat
         "evaluated_on": evaluation.as_of.isoformat() if evaluation else None, "evaluation_status": e_status,
         "expense_ratio": float(asset.expense_ratio) if asset.expense_ratio is not None else None,
         "metrics": {k: v for k, v in m.items() if k != "chart"} if m else None,
-        "excluded": [{"code": x, "text": c["excluded"][x]} for x in excluded + misfit], "score": score,
+        "excluded": [{"code": x, "text": c["excluded"][x]} for x in excluded + misfit], "score": score, "crisis": crisis,
     }
 
 
@@ -324,10 +355,11 @@ def opportunities(db: Session, profile: InvestorProfile, today: date) -> dict:
     amount = diag.investable_capital if diag and diag.investable_capital > 0 else profile.reference_capital_min
     inflation = market.inflation_state(params, today)
     usable = inflation["value"] if inflation["status"] == VIGENTE else None
-    market_fit = fit(db, profile, "etf")
+    market_fit, peers = fit(db, profile, "etf"), etf_peers(db, snaps[1])
+    compared = compare(peers)
     groups = {"cdt": _cdt_views(db, profile, amount, today, fit(db, profile, "cdt")), "etf": [], "accion": []}
     for a in active_assets(db):
-        groups[a.kind].append(asset_view(db, a, snaps, params, today, usable, market_fit))
+        groups[a.kind].append(asset_view(db, a, snaps, params, today, usable, market_fit, peers, compared))
     for items in groups.values():
         items.sort(key=lambda i: (i["score"] is None, -(i["score"]["total"] if i["score"] else 0), i["name"]))
     return {
@@ -338,8 +370,8 @@ def opportunities(db: Session, profile: InvestorProfile, today: date) -> dict:
 
 def detail(db: Session, profile: InvestorProfile, asset: Asset, amount: Decimal | None, today: date) -> dict:
     params, snaps = all_parameters(db), snapshots(db)
-    inflation = market.inflation_state(params, today)
-    out = asset_view(db, asset, snaps, params, today, inflation["value"] if inflation["status"] == VIGENTE else None, fit(db, profile, "etf"))
+    inflation, peers = market.inflation_state(params, today), etf_peers(db, snaps[1])
+    out = asset_view(db, asset, snaps, params, today, inflation["value"] if inflation["status"] == VIGENTE else None, fit(db, profile, "etf"), peers, compare(peers))
     evaluation, f = snaps[1].get(asset.id), snaps[2].get(asset.id)
     amount = amount or profile.reference_capital_min
     tax = tax_rates(params)
@@ -380,18 +412,21 @@ def alert_candidates(db: Session, profile: InvestorProfile, prefs: AlertPreferen
     inflation = market.inflation_state(params, today)
     if inflation["status"] != VIGENTE:
         return out
+    peers = etf_peers(db, snaps[1])
+    compared = compare(peers)
     threshold = float(param_value(params, "opportunity_threshold", 85))
     for a in active_assets(db):
         if a.id in held or a.kind != "etf" or not a.broad:
             continue
-        v = asset_view(db, a, snaps, params, today, inflation["value"], [])
+        v = asset_view(db, a, snaps, params, today, inflation["value"], [], peers, compared)
         if v["score"] and v["score"]["total"] >= threshold:
             m = v["metrics"]
             out.append(
                 {
                     "kind": "prioritaria", "key": f"oportunidad:{a.symbol}:{today:%Y-%m}", "title": f"{a.name} cumple muy bien tus criterios",
                     "body": f"{v['score']['phrase']} Es un ETF en dólares para plazos de {WINDOW_YEARS} años o más. "
-                    + fill("En períodos así, el peor 5 % dejó {peor} y lo normal fue {normal}, en pesos y antes de costos e impuestos. Su mayor caída fue de {caida}.", {"peor": m["pessimistic"], "normal": m["base"], "caida": m["max_drawdown"]})
+                    + fill("En períodos así, el peor 5 % dejó {peor} y lo normal fue {normal}, en pesos y antes de costos e impuestos. Su mayor caída fue de {caida}.", {"peor": m["pessimistic"], "normal": m["base"], "caida": abs(m["max_drawdown"])})
+                    + (f" {v['crisis']['text']}" if v["crisis"] else "")
                     + f" Cierre: US${v['price']['close']:.2f} del {date.fromisoformat(v['price']['as_of']):%d/%m/%Y}. {v['score']['total']} puntos de 100, que no son una probabilidad de ganar."
                     " Deja de tener sentido si vas a necesitar el dinero antes o si tu semáforo cambia. No hay afán: la guía paso a paso te ayuda a revisarlo.",
                     "link": f"/oportunidades?activo={a.symbol}", "source": v["price"]["source"], "as_of": date.fromisoformat(v["price"]["as_of"]),

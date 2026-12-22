@@ -26,20 +26,24 @@ def session_day() -> date:
 
 
 class Market:
-    """Fuente de precios simulada: 20 años de semanas con una caída fuerte."""
+    """Fuente de precios simulada: 25 años de semanas con una caída fuerte en 2008. `born` recorta la historia de un símbolo."""
 
     def __init__(self):
         self.calls: list[tuple[str, str]] = []
         self.price = 200.0
         self.splits: list[tuple[date, float]] = []
+        self.born: dict[str, date] = {}
 
     def weekly(self, symbol, today, client=None):
         self.calls.append(("weekly", symbol))
-        end, n = session_day(), 1040
+        end, n = session_day(), 1300
         out = []
         for i in range(n):
-            v = self.price * 1.09 ** (-(n - 1 - i) / 52) * (0.7 if 500 <= i < 530 else 1)
-            out.append(Week(end - timedelta(weeks=n - 1 - i), v, v, 20_000_000, 0.004 * v if i % 13 == 0 else 0.0))
+            day = end - timedelta(weeks=n - 1 - i)
+            if day < self.born.get(symbol, day):
+                continue
+            v = self.price * 1.09 ** (-(n - 1 - i) / 52) * (0.7 if date(2008, 9, 1) <= day < date(2009, 4, 1) else 1)
+            out.append(Week(day, v, v, 20_000_000, 0.004 * v if i % 13 == 0 else 0.0))
         return out
 
     def quote(self, symbol, today, client=None):
@@ -173,6 +177,41 @@ def test_puntua_solo_lo_que_encaja(client, mercado):
     assert finals == sorted(finals) and d["worst_amount"] < 0 and len(d["chart"]) > 200
     assert d["expense"]["ratio"] == 0.0006 and d["expense"]["url"].startswith("https://investor.vanguard.com")
     assert not re.search(r"\{\w+\}", json.dumps([o, d]))
+
+
+def test_etf_joven_no_parece_mas_seguro(client, mercado, database):
+    """VOO e IVV siguen lo mismo: que uno haya nacido después de 2008 no puede darle ventaja ni dejar invertir más."""
+    mercado.born = {"VOO": date(2010, 9, 17), "VXUS": date(2011, 1, 28)}
+    _tick(client)
+    goal = _green(client)
+    etfs = {e["symbol"]: e for e in next(c for c in client.get(f"{API}/opportunities").json()["classes"] if c["key"] == "etf")["items"]}
+    voo, ivv = etfs["VOO"], etfs["IVV"]
+    assert voo["metrics"]["max_drawdown"] > -0.05 and ivv["metrics"]["max_drawdown"] < -0.25  # cada historia completa se sigue mostrando
+    points = lambda e: {c["key"]: c["points"] for c in e["score"]["criteria"]}  # noqa: E731
+    assert points(voo) == points(ivv) and voo["score"]["total"] == ivv["score"]["total"]
+    assert voo["risk"] == ivv["risk"] == "alto" and voo["score"]["confidence"] == "media" and ivv["score"]["confidence"] == "alta"
+    assert ivv["crisis"] is None and voo["crisis"]["symbol"] in ("IVV", "VTI") and "2010" in voo["crisis"]["text"] and "mismo grupo" in voo["crisis"]["text"]
+    assert "otro ETF amplio" in etfs["VXUS"]["crisis"]["text"] and "desde 2011" in voo["score"]["compared_text"]
+    _lessons(client)
+    room = {}
+    for s in ("VOO", "IVV"):
+        g = _guide(client, database, asset_id=_asset_id(database, s), goal_id=goal).json()
+        for n in (1, 2, 3):
+            g = _step(client, g["id"], n)
+        room[s] = g["steps"][3]["content"]["max_amount"]
+        warned = "crisis de 2008" in " ".join(g["steps"][1]["content"]["reasons"]) and "crisis de 2008" in g["steps"][3]["content"]["worst"]
+        assert warned is (s == "VOO") and not re.search(r"\{\w+\}", json.dumps(g))
+    assert room["VOO"] == room["IVV"]
+
+
+def test_sin_etf_antiguos_no_se_puntua_ni_se_guia(client, mercado, database):
+    mercado.born = {s: date(2010, 9, 17) for s in ("VT", "VTI", "VOO", "IVV", "VXUS", "BND", "EEM", "QQQ")}
+    _tick(client)
+    _green(client)
+    etfs = next(c for c in client.get(f"{API}/opportunities").json()["classes"] if c["key"] == "etf")["items"]
+    assert all(e["score"] is None and e["excluded"][0]["code"] == "sin_comparacion" and e["risk"] == "alto" for e in etfs)
+    assert "puede caer más" in etfs[0]["crisis"]["text"]
+    assert _guide(client, database).status_code == 503
 
 
 def test_semaforo_rojo_deja_explorar_pero_no_puntua(client, mercado, database):

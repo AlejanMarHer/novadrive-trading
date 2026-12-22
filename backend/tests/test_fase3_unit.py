@@ -16,6 +16,7 @@ from app.ai.validator import problems
 from app.core.config import get_settings
 from app.providers import alphavantage, edgar
 from app.providers.base import ProviderError
+from app.quant.comparison import Peer, compare, reference_for
 from app.quant.etf import Costs, Week, etf_metrics, etf_outcome, last_split, to_cop
 from app.quant.funds import HistoryError
 from app.quant.scoring import WEIGHTS, combine, score_cdt, score_fundamentals, score_market_asset
@@ -106,6 +107,30 @@ def test_mas_riesgo_da_menos_puntos():
     bad = score_market_asset(m | {"max_drawdown": -0.65, "losing_share": 0.3}, 0.05, 0.0005, True, None, "etf")
     assert good.total > bad.total
     assert score_cdt(0.03, 0, True, True, 360, 0.04, True).total > score_cdt(0.03, 5, True, True, 360, 0.04, True).total
+
+
+def _peer(symbol: str, start: int, category: str = "eeuu", crash: float = 0.4, growth: float = 0.1, broad: bool = True) -> Peer:
+    chart = []
+    for i in range((2026 - start) * 12):
+        day = date(start + i // 12, i % 12 + 1, 28)
+        chart.append((day, 100 * (1 + growth) ** (i / 12) * (1 - crash if date(2008, 9, 1) <= day <= date(2009, 3, 31) else 1)))
+    worst = -crash if start <= 2007 else 0.0
+    return Peer(symbol, category, broad, chart[0][0], worst, chart)
+
+
+def test_compara_en_los_mismos_anios():
+    viejo, joven, otro = _peer("A", 2000), _peer("B", 2011), _peer("C", 2005, "bonos", crash=0.1, growth=0.03)
+    r = compare([viejo, joven, otro])
+    assert {x.since.year for x in r.values()} == {2011} and {x.risk_since.year for x in r.values()} == {2005}
+    assert (r["A"].base, r["A"].losing_share, r["A"].max_drawdown) == (r["B"].base, r["B"].losing_share, r["B"].max_drawdown)
+    assert r["B"].reference.symbol == "A" and r["A"].reference is None and r["B"].max_drawdown < -0.35 < r["C"].max_drawdown
+    assert compare([joven]) == {}  # nadie vivió la crisis: no hay con qué medir el riesgo
+
+
+def test_referencia_misma_categoria_o_la_que_mas_cayo():
+    peers = [_peer("A", 2000), _peer("E", 2003, "emergentes", crash=0.6), _peer("Q", 1999, "tecnologia", crash=0.8, broad=False)]
+    assert reference_for(_peer("B", 2011), peers).symbol == "A"
+    assert reference_for(_peer("X", 2011, "internacional"), peers).symbol == "E"  # la más prudente entre los amplios
 
 
 def test_fundamentales_exige_tres_medidas():

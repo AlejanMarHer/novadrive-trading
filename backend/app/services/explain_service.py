@@ -87,6 +87,8 @@ def _asset_facts(db: Session, profile: InvestorProfile, symbol: str, today: date
     ]
     if v["expense_ratio"] is not None:
         facts.append(f"Costo anual del ETF, ya descontado del precio: {format_pct(v['expense_ratio'], 2)}")
+    if v["crisis"]:
+        facts.append(f"Aviso: {v['crisis']['text']}")
     facts += [f"Aviso: {x['text']}" for x in v["excluded"]]
     return facts, {}
 

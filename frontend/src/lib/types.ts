@@ -441,6 +441,7 @@ export interface Score {
   phrase: string;
   confidence: "alta" | "media" | "baja";
   confidence_text: string;
+  compared_text?: string;
   criteria: { key: string; label: string; weight: number; points: number | null }[];
 }
 
@@ -462,7 +463,8 @@ export interface OpportunityItem {
   observed_at?: string;
   evaluated_on?: string | null;
   evaluation_status?: Freshness;
-  metrics?: Record<string, number> | null;
+  metrics?: (Record<string, number> & { from: string; to: string }) | null;
+  crisis?: { symbol: string | null; fall: number; text: string } | null;
   excluded: { code: string; text: string }[];
   score: Score | null;
 }

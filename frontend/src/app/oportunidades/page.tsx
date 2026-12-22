@@ -25,7 +25,7 @@ function ScoreView({ s, advanced }: { s: Score; advanced: boolean }) {
         <span className="text-xs text-slate-500">{s.total} de 100 puntos</span>
       </p>
       <p className="text-sm text-slate-800">{s.phrase}</p>
-      <p className="text-xs text-slate-500">{s.confidence_text} Los puntos ordenan opciones parecidas: no son una probabilidad de ganar.</p>
+      <p className="text-xs text-slate-500">{s.confidence_text} Los puntos ordenan opciones parecidas: no son una probabilidad de ganar.{s.compared_text && ` ${s.compared_text}`}</p>
       {advanced && (
         <ul className="grid gap-x-6 pt-1 text-sm text-slate-700 sm:grid-cols-2">
           {s.criteria.map((c) => (
@@ -53,6 +53,7 @@ function Item({ o, advanced }: { o: OpportunityItem; advanced: boolean }) {
       </div>
       {o.score ? <ScoreView s={o.score} advanced={advanced} /> : <ul className="space-y-1 text-sm text-slate-600">{o.excluded.map((x) => <li key={x.code}>{x.text}</li>)}</ul>}
       {o.price && <p className="text-xs text-slate-500">{formatUSD(o.price.close)} · cierre del {formatDate(o.price.as_of)} · {o.price.source}</p>}
+      {o.metrics && <p className="text-xs text-slate-500">Datos desde {o.metrics.from.slice(0, 4)}{o.crisis && ": no incluyen completa la crisis de 2008"}</p>}
       {o.rate_ea !== undefined && <p className="text-xs text-slate-500">{formatPct(o.rate_ea, 2)} EA · registrada el {formatDate(o.observed_at)}</p>}
       <Link href={href} className="inline-flex min-h-11 items-center text-sm font-medium text-teal-800 underline">{o.symbol ? "Ver detalle" : "Ver en Renta fija"}</Link>
     </li>
@@ -201,9 +202,9 @@ function Detail({ symbol, me }: { symbol: string; me: Me }) {
               ))}
             </div>
             <p className="mt-3 text-sm text-slate-600">
-              Es lo que ya pasó en períodos de {d.window_years} años, en pesos: el peor 5 %, lo normal y el mejor 5 %. No es un pronóstico. Descuenta impuestos estimados, pero no lo que cobre tu plataforma.
+              Es lo que ya pasó en períodos de {d.window_years} años, entre {m.from.slice(0, 4)} y {m.to.slice(0, 4)}, en pesos: el peor 5 %, lo normal y el mejor 5 %. No es un pronóstico. Descuenta impuestos estimados, pero no lo que cobre tu plataforma.
             </p>
-            <Notice tone="amber"><strong className="block">Su peor momento</strong>Llegó a caer {formatPct(Math.abs(m.max_drawdown))} en pesos. Con ese monto habrías visto {formatCOP(Math.abs(d.worst_amount ?? 0))} menos.</Notice>
+            <Notice tone="amber"><strong className="block">Su peor momento</strong>Llegó a caer {formatPct(Math.abs(m.max_drawdown))} en pesos. Con ese monto habrías visto {formatCOP(Math.abs(d.worst_amount ?? 0))} menos.{d.crisis && <span className="mt-2 block">{d.crisis.text}</span>}</Notice>
           </Card>
 
           <ExplainSimple kind="activo" refId={d.symbol!} />
@@ -216,8 +217,8 @@ function Detail({ symbol, me }: { symbol: string; me: Me }) {
           <Card title="Datos clave">
             <Facts rows={[
               [<Term key="1" k="maxima_caida">Mayor caída</Term>, formatPct(Math.abs(m.max_drawdown))],
-              [`Períodos de ${d.window_years} años con pérdida`, formatPct(m.losing_share)],
-              ["Años de historia", String(Math.round(m.years))],
+              [`Períodos de ${d.window_years} años con pérdida, desde ${m.from.slice(0, 4)}`, formatPct(m.losing_share)],
+              ["Datos desde", `${m.from.slice(0, 4)} (${Math.round(m.years)} años)`],
               ...(d.expense ? ([["Costo anual del ETF", d.expense.ratio === null ? "Sin dato verificado" : formatPct(d.expense.ratio, 2)]] as [string, string][]) : []),
               ...(advanced ? ([
                 [<Term key="2" k="volatilidad">Volatilidad anual</Term>, formatPct(m.volatility)],

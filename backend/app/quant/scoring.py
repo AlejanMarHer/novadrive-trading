@@ -46,8 +46,8 @@ def combine(values: dict[str, float | None], strong_evidence: bool = True) -> Sc
 REAL_RETURN = [(-0.02, 0), (0.0, 30), (0.03, 60), (0.06, 85), (0.09, 100)]
 
 
-def score_market_asset(m: dict, real_ea: float | None, expense_ratio: float | None, fresh: bool, fundamentals: float | None, kind: str) -> Score:
-    """ETF y acciones. `m` son las medidas de `etf_metrics`."""
+def score_market_asset(m: dict, real_ea: float | None, expense_ratio: float | None, fresh: bool, fundamentals: float | None, kind: str, lived_crisis: bool = True) -> Score:
+    """ETF y acciones. `m` son las medidas de `etf_metrics`; en los ETF, las que se comparan vienen de `comparison`."""
     drop = scale(m["max_drawdown"], [(-0.7, 0), (-0.55, 20), (-0.4, 45), (-0.25, 75), (-0.1, 100)])
     losing = scale(m["losing_share"], [(0.0, 100), (0.1, 60), (0.3, 0)])
     trend = 50.0 * bool(m["above_average_200"]) + 50.0 * ((m["return_1y"] or 0) > 0)
@@ -61,7 +61,7 @@ def score_market_asset(m: dict, real_ea: float | None, expense_ratio: float | No
         "costos": scale(expense_ratio, [(0.0003, 100), (0.002, 80), (0.005, 50), (0.01, 10)]) if expense_ratio is not None else None,
         "fuentes": (50 if fresh else 0) + scale(m["years"], [(5, 0), (15, 50)]),
     }
-    return combine(values, strong_evidence=m["years"] >= 15)
+    return combine(values, strong_evidence=m["years"] >= 15 and lived_crisis)
 
 
 def score_cdt(real_ea: float | None, excess: int | None, supervised: bool | None, insured: bool | None, term_days: int, cost_share: float, fresh: bool) -> Score:

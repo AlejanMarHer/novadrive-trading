@@ -240,8 +240,8 @@ checks:
   etf_categoria_excede: "Con {monto} superarías tu límite por categoría ({limite}). Lo máximo coherente con tus límites es {maximo}."
   etf_usd_ok: "No supera tu límite en dólares."
   etf_usd_excede: "Ya tienes {actual} ligados al dólar. Con {monto} superarías tu límite en dólares ({limite}). Lo máximo coherente con tus límites es {maximo}."
-  etf_perdida_ok: "Si se repitiera su peor caída, la pérdida seguiría dentro de lo que dijiste que puedes tolerar."
-  etf_perdida_excede: "Si se repitiera su peor caída, perderías más de lo que dijiste que toleras ({limite} de todo lo invertido). Lo máximo coherente con tus límites es {maximo}."
+  etf_perdida_ok: "Si hubiera una caída de {caida_ref}, como la peor que tomamos de referencia, la pérdida seguiría dentro de lo que dijiste que puedes tolerar."
+  etf_perdida_excede: "Si hubiera una caída de {caida_ref}, como la peor que tomamos de referencia, perderías más de lo que dijiste que toleras ({limite} de todo lo invertido). Lo máximo coherente con tus límites es {maximo}."
   etf_perfil_ok: "Cabe en la parte que tu diagnóstico propone para ETF."
   etf_perfil_excede: "Pasa la parte que tu diagnóstico propone para ETF (hasta {limite} de lo destinado a más de 5 años). Lo máximo coherente es {maximo}."
   etf_sin_objetivo: "Un ETF necesita un objetivo a más de 5 años. Regístralo en tu diagnóstico y empieza la guía eligiéndolo."
@@ -301,4 +301,4 @@ journal:
     expected: "Una ganancia variable y poder retirar cuando lo necesite. En el pasado, en {plazo} días lo normal fue {base} antes de impuestos."
   etf:
     why: "Seguí la guía paso a paso. {razon}"
-    expected: "Mantenerlo 5 años o más. En períodos así, lo normal fue {resultado} en pesos antes de costos e impuestos, y {con_perdida}. Puedo ver caídas de {caida_pct} o más en el camino."
+    expected: "Mantenerlo 5 años o más. En períodos así, lo normal fue {resultado} en pesos antes de costos e impuestos, y {con_perdida}. Puedo ver caídas de {caida_ref} o más en el camino."

@@ -158,6 +158,11 @@ class Context:
         """Todo lo invertido más lo disponible: sobre esto se aplican los porcentajes de los límites."""
         return None if self.available is None else sum((self.cop(p) for p in self.positions), Decimal("0")) + self.available
 
+    @property
+    def reference_fall(self) -> float:
+        crisis = self.subject.get("crisis")
+        return crisis["fall"] if crisis else self.subject["stats"]["max_drawdown"]
+
     @cached_property
     def etf_room(self) -> dict[str, tuple[Decimal, Decimal, float]]:
         """Para cada límite que aplica a un ETF: (lo que ya hay, el tope en pesos, el porcentaje del límite)."""
@@ -168,8 +173,8 @@ class Context:
         same = sum((self.cop(p) for p in volatile if p.product_type == "etf"), Decimal("0"))
         usd = sum((self.cop(p) for p in self.positions if p.currency == "USD" or p.asset_id is not None), Decimal("0"))
         held = sum((self.cop(p) for p in volatile if str(p.asset_id) == self.subject["asset_id"]), Decimal("0"))
-        # La pérdida hipotética supone que todo lo que sube y baja repite la peor caída de este ETF.
-        drop = Decimal(str(abs(self.subject["stats"]["max_drawdown"]))) or Decimal("1")
+        # La pérdida hipotética supone que todo lo que sube y baja repite la peor caída de este ETF (o la de uno que sí vivió 2008).
+        drop = Decimal(str(abs(self.reference_fall))) or Decimal("1")
         at_risk = sum((self.cop(p) for p in volatile), Decimal("0"))
         profile_cap = Decimal(str(self.diagnostic.result["buckets"]["largo"]["etf_amount_range"][1]))
         recent = sum((self.cop(p) for p in volatile if p.product_type == "etf" and p.created_at > self.diagnostic.created_at), Decimal("0"))
@@ -224,7 +229,7 @@ class Context:
         elif self.is_etf:
             st = s["stats"]
             w |= {
-                "nombre": s["name"], "simbolo": s["symbol"], "que_tiene": s["category_label"].lower(), "caida_pct": float(abs(st["max_drawdown"])),
+                "nombre": s["name"], "simbolo": s["symbol"], "que_tiene": s["category_label"].lower(), "caida_pct": float(abs(st["max_drawdown"])), "caida_ref": float(abs(self.reference_fall)),
                 "caida_cop": int(round_cop(float(self.amount) * abs(st["max_drawdown"]))), "desde": date.fromisoformat(st["from"]), "hasta": date.fromisoformat(st["to"]),
                 "caida_desde": date.fromisoformat(st["drawdown_from"]), "caida_hasta": date.fromisoformat(st["drawdown_to"]), "con_perdida": f"{format_pct(st['losing_share'])} terminó en pérdida" if st["losing_share"] else "ninguno terminó en pérdida",
                 "resultado": f"{'ganar' if st['base'] >= 0 else 'perder'} {format_pct(abs(st['base']))}", "retencion": self.etf_tax["dividend"], "ganancia_ocasional": self.etf_tax["gains"],
@@ -281,8 +286,11 @@ def _etf_subject(db: Session, asset_id, entity: dict, costs: dict | None) -> dic
     price, e = prices.get(a.id), evaluations.get(a.id)
     if price is None or e is None:
         raise GuideError("no_data", "Todavía no tenemos la historia de este ETF. Intenta más tarde.", 503)
+    crisis = etf.crisis_note(a, e.metrics, etf.etf_peers(db, evaluations))
+    if crisis is not None and crisis["symbol"] is None:
+        raise GuideError("no_data", "Falta la historia de otros ETF más antiguos para medir bien el riesgo de este. Intenta más tarde.", 503)
     return entity | {
-        "asset_id": str(a.id), "symbol": a.symbol, "name": a.name, "category_label": load("opportunities")["asset_categories"][a.category],
+        "crisis": crisis, "asset_id": str(a.id), "symbol": a.symbol, "name": a.name, "category_label": load("opportunities")["asset_categories"][a.category],
         "price_usd": float(price.close), "price_as_of": price.as_of.isoformat(), "price_source": price.source,
         "stats": {k: v for k, v in e.metrics.items() if k != "chart"}, "evaluated_on": e.as_of.isoformat(), "source": e.source, "source_url": e.source_url,
         "expense_ratio": float(a.expense_ratio) if a.expense_ratio is not None else None, "expense_source": a.expense_source, "costs": costs,
@@ -384,7 +392,10 @@ def reasons(c: Context) -> list[str]:
             net = c.outcome().net_ea
             out.append(c.text("reasons", "gana_inflacion" if net > inflation else "pierde_inflacion", neta=net, inflacion=float(inflation)))
     elif c.is_etf:
-        out += [c.text("reasons", "etf_historia"), c.text("reasons", "etf_perdedoras"), c.text("reasons", "etf_amplio")]
+        out += [c.text("reasons", "etf_historia"), c.text("reasons", "etf_perdedoras")]
+        if c.subject.get("crisis"):
+            out.append(c.subject["crisis"]["text"])
+        out.append(c.text("reasons", "etf_amplio"))
         if c.subject["expense_ratio"] is not None:
             out.append(c.text("reasons", "etf_costo"))
     else:
@@ -504,6 +515,8 @@ def numbers(c: Context) -> dict:
         out["worst_amount"] = c.words["caida_cop"]
         out["withholding_rate"] = c.tax["withholding_fund"]
     out["worst"] = fill(p["worst"], c.words)
+    if c.is_etf and c.subject.get("crisis"):
+        out["worst"] += f" {c.subject['crisis']['text']}"
     out["lockup"] = fill(p["lockup"], c.words)
     return out
 

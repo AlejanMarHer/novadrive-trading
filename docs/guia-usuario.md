@@ -68,6 +68,8 @@ En **Explorar** ves opciones ordenadas dentro de su propia clase. Un **ETF** es 
 
 La guía para ETF se abre solo con **semáforo verde**, un **objetivo a 5 años o más** y las lecciones de *ETF* y de *Riesgo* completas. Con semáforo rojo o amarillo puedes mirar y aprender, sin puntuación. Las acciones individuales son solo para aprender: no tienen guía.
 
+Unos ETF nacieron antes que otros. Para que la comparación sea justa, los puntos usan los mismos años para todos e incluyen la crisis de 2008; si un ETF aún no existía, se toma la caída de uno parecido y más antiguo. En la ficha verás desde qué año hay datos y un aviso cuando no incluyen esa crisis.
+
 **Explícamelo simple** resume los números en palabras sencillas. Si activas la IA, ella solo redacta: los cálculos los hace la app, revisa cada cifra y te muestra los datos usados.
 
 ## 9. Alertas y copias

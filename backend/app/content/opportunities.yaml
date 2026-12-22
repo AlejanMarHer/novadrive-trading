@@ -16,9 +16,15 @@ criteria:
   costos: {label: "Costos", good: "cuesta poco mantenerla", bad: "sus costos o impuestos pesan"}
   fuentes: {label: "Calidad de los datos", good: "hay historia larga y datos al día", bad: "hay poca historia o datos viejos"}
 
+crisis:
+  comparacion: "Todos los ETF se comparan en los mismos años: lo que han dejado, desde {desde}; las caídas, desde {riesgo}, para incluir la crisis de 2008."
+  misma_clase: "Sus datos empiezan en {anio} y no incluyen completa la crisis de 2008. {simbolo}, un ETF del mismo grupo con más historia, llegó a caer {caida} en pesos: cuenta con que algo así puede pasar."
+  otra_clase: "Sus datos empiezan en {anio} y no incluyen completa la crisis de 2008. {simbolo}, otro ETF amplio con más historia, llegó a caer {caida} en pesos: cuenta con que algo así puede pasar."
+  sin_referencia: "Sus datos empiezan en {anio} y no incluyen completa la crisis de 2008: cuenta con que puede caer más de lo que ves aquí."
+
 confidence:
   alta: "Evidencia sólida: casi todos los criterios se pudieron medir."
-  media: "Evidencia media: faltan algunos criterios por medir."
+  media: "Evidencia media: falta medir algún criterio o su historia no incluye una crisis grande."
   baja: "Evidencia limitada: varios criterios no se pudieron medir."
 
 excluded:
@@ -27,6 +33,7 @@ excluded:
   iliquido: "Se negocia muy poco: podría ser difícil venderlo a buen precio."
   no_vigilada: "No pudimos comprobar que la entidad esté vigilada."
   alarma: "Los datos registrados tienen señales de alarma."
+  sin_comparacion: "Falta la historia de otros ETF para compararlo en los mismos años."
   semaforo: "Tu semáforo todavía no permite este tipo de producto. Puedes explorarlo para aprender."
   perfil: "Tu perfil de riesgo actual no incluye este tipo de producto."
   sin_diagnostico: "Primero completa tu diagnóstico para saber si encaja contigo."

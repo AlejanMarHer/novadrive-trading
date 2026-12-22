@@ -22,6 +22,17 @@ El plan preveía Twelve Data. Al revisar sus términos, el plan gratuito es solo
 - Las clases no se comparan entre sí. Los avisos de oportunidad vienen apagados.
 - Solo los ETF amplios tienen guía. Las acciones y los ETF de un solo sector son material para aprender.
 
+## Decisión: comparar en los mismos años (22 de diciembre de 2026)
+Con los primeros datos reales, VOO (desde 2010) parecía mucho más seguro que IVV (desde 2000), aunque siguen el mismo índice: 0 % contra 23 % de períodos con pérdida. Los puntos premiaban haber nacido después de la crisis.
+
+- **Rentabilidad:** se mide desde que existe el ETF más joven de la lista, igual para todos.
+- **Riesgo:** ese período no incluye 2008 y haría ver seguros a todos. Por eso se mide desde que existe el más joven de los que sí vivieron la crisis (con datos desde octubre de 2007 o antes). Quien no la vivió completa toma las cifras del ETF amplio de su misma categoría que más cayó; si no hay, las del que más cayó entre todos los amplios.
+- Sin ningún ETF amplio que la haya vivido, no se puntúa ni hay guía.
+- La misma caída de referencia se usa para el límite de pérdida de la guía y para la etiqueta de riesgo. La confianza no pasa de «media».
+- La ficha sigue mostrando la historia completa de cada uno, con el año en que empieza y un aviso si no incluye la crisis.
+- Se calcula con los puntos mensuales ya guardados: no gasta consultas. Una caída que se recupere dentro del mismo mes no se ve en los puntos, pero sí en la ficha, que usa cierres semanales.
+- Las acciones no se comparan entre sí de esta forma: conservan su propia historia, con el aviso.
+
 ## Consecuencias
 - Costo cero. Los precios son del cierre anterior.
 - Si Alpha Vantage cambia sus términos, basta con reemplazar un adaptador.
