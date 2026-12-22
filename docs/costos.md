@@ -1,6 +1,6 @@
 # Costos
 
-Verificado el 2026-12-15 (ver enlaces en docs/proveedores.md). Los precios de los planes pagos cambian; confírmalos en la página de cada proveedor antes de contratar.
+Verificado el 2026-12-22 (ver enlaces en docs/proveedores.md). Los precios de los planes pagos cambian; confírmalos en la página de cada proveedor antes de contratar.
 
 ## Fases 1 y 2: USD 0 al mes
 
@@ -27,8 +27,8 @@ Verificado el 2026-12-15 (ver enlaces en docs/proveedores.md). Los precios de lo
 
 | Servicio | Costo |
 |---|---|
-| Twelve Data Basic | Gratis (8 créditos/min, 800/día) |
+| Alpha Vantage, clave gratuita | Gratis (25 consultas al día; la app usa máximo 22) |
 | SEC EDGAR | Gratis |
-| Gemini (nivel pago) | Por uso (tokens). Se pondrá un tope mensual en la configuración antes de activarlo |
+| Gemini `gemini-3.5-flash-lite` (**opcional**) | Por uso: USD 0,30 por millón de tokens de entrada y USD 2,50 de salida. Una explicación gasta menos de un centavo de dólar |
 
-Antes de activar cualquier servicio pago se te pedirá confirmación y se anotará aquí el precio verificado con su fecha.
+La IA viene **apagada**. Solo funciona si pones tu clave y aceptas en Ajustes. La app calcula el gasto **antes** de cada consulta y deja de usar la IA al llegar al tope mensual (USD 5, lo cambias en Ajustes → Parámetros). Aun así, pon también un límite de gasto en tu proyecto de Google: es la única barrera que no depende de esta app. Sin IA, la app usa explicaciones fijas.

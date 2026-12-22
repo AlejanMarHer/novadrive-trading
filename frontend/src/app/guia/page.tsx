@@ -111,7 +111,7 @@ function Numbers(p: StepProps) {
       <div className="grid gap-3 sm:grid-cols-3">
         {c.scenarios.map((s: Scenario) => (
           <div key={s.key} className={`rounded-xl border p-3 text-sm ${s.key === "base" ? "border-teal-300 bg-teal-50" : "border-slate-200"}`}>
-            <p className="font-medium">{SCENARIO[s.key]}</p>
+            <p className="font-medium">{etf && s.key === "base" ? "Lo normal" : SCENARIO[s.key]}</p>
             <p className="mt-1 text-xs text-slate-600">Recibirías</p>
             <p className="text-lg font-semibold tabular-nums">{formatCOP(s.final_amount)}</p>
             <dl className="mt-1 space-y-0.5 text-slate-700">

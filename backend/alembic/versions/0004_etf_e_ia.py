@@ -188,7 +188,7 @@ PARAMETERS = [
     ("ai_price_output_usd", 2.50, "usd", "Precio de cada millón de tokens que escribe la IA (gemini-3.5-flash-lite).", "Google – precios de la API de Gemini", "https://aistudio.google.com/docs/pricing", "verificado"),
     (
         "us_dividend_withholding", 0.30, "fraccion",
-        "Lo que Estados Unidos retiene de los dividendos que paga un ETF de ese país a una persona residente en Colombia (no hay convenio que lo reduzca). Confírmalo con un contador.",
+        "Lo que Estados Unidos retiene de los dividendos que paga un ETF de ese país a una persona residente en Colombia (tarifa general para quien no tiene un convenio que la reduzca). Confírmalo con un contador.",
         "IRS – retención a extranjeros no residentes", "https://www.irs.gov/individuals/international-taxpayers/nra-withholding", "pendiente_verificar",
     ),
     (

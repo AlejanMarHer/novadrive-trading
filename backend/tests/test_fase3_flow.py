@@ -217,6 +217,8 @@ def test_guia_etf_completa(client, mercado, database):
     assert "completa en aprender" in _step(client, gid, 3, expect=409)["detail"]["message"].lower()
     _lessons(client)
     g = _step(client, gid, 3)
+    why = " ".join(g["steps"][1]["content"]["reasons"])
+    assert "lo normal fue ganar" in why and "costo anual propio es de 0,06 %" in why
     assert g["steps"][3]["content"]["costs_missing"] is True
     _step(client, gid, 4, expect=409)  # sin costos los números no están completos
     r = client.post(f"{API}/guides/{gid}/refresh", json={"costs": COSTS})

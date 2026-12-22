@@ -16,7 +16,7 @@ from functools import cached_property
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.education.content import fill, load
+from app.education.content import fill, format_pct, load
 from app.education.lessons import missing_for_etf
 from app.models import (
     Asset, CdtOffer, ComprehensionCheck, DecisionGuide, DecisionJournalEntry, Goal, InvestorProfile, LiquidityFund, PortfolioPosition, RegulatedEntity, UserLimits,
@@ -226,9 +226,9 @@ class Context:
             w |= {
                 "nombre": s["name"], "simbolo": s["symbol"], "que_tiene": s["category_label"].lower(), "caida_pct": float(abs(st["max_drawdown"])),
                 "caida_cop": int(round_cop(float(self.amount) * abs(st["max_drawdown"]))), "desde": date.fromisoformat(st["from"]), "hasta": date.fromisoformat(st["to"]),
-                "caida_desde": date.fromisoformat(st["drawdown_from"]), "caida_hasta": date.fromisoformat(st["drawdown_to"]), "perdedoras": float(st["losing_share"]),
-                "base": float(st["base"]), "retencion": self.etf_tax["dividend"], "ganancia_ocasional": self.etf_tax["gains"],
-                "costo_etf": float(s["expense_ratio"]) if s["expense_ratio"] is not None else "que indique su ficha",
+                "caida_desde": date.fromisoformat(st["drawdown_from"]), "caida_hasta": date.fromisoformat(st["drawdown_to"]), "con_perdida": f"{format_pct(st['losing_share'])} terminó en pérdida" if st["losing_share"] else "ninguno terminó en pérdida",
+                "resultado": f"{'ganar' if st['base'] >= 0 else 'perder'} {format_pct(abs(st['base']))}", "retencion": self.etf_tax["dividend"], "ganancia_ocasional": self.etf_tax["gains"],
+                "costo_etf": format_pct(s["expense_ratio"], 2) if s["expense_ratio"] is not None else "que indique su ficha",
             }
         else:
             st = s["stats"]

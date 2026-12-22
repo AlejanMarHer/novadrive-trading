@@ -57,14 +57,27 @@ Pulsa **Ver guía paso a paso** en una oferta. Te explica qué es, si encaja con
 
 Si la guía se detiene, te dice por qué: falta tu diagnóstico, no has confirmado tus límites, el dato está viejo, el monto no cabe o la entidad no aparece en las listas oficiales.
 
-## 8. Alertas y copias
+## 8. Explorar ETF y acciones
+
+En **Explorar** ves opciones ordenadas dentro de su propia clase. Un **ETF** es una canasta de muchas empresas o bonos que se negocia en la bolsa.
+
+- **Puntos (0 a 100).** Resumen lo que se pudo medir: resultados pasados, riesgo, costos, facilidad para vender y calidad del dato. Sirven para comparar opciones parecidas. **No son una probabilidad de ganar.**
+- **Tres casos.** «Si va mal», «Lo normal» y «Si va bien» cuentan lo que ya pasó en períodos de 5 años, en pesos y con impuestos estimados. No son un pronóstico.
+- **Su peor momento.** Es la pregunta clave: si vieras esa caída en tu cuenta, ¿podrías esperar?
+- **Los precios son cierres del día anterior**, no del momento. La primera carga tarda unas horas porque la fuente gratuita permite pocas consultas al día.
+
+La guía para ETF se abre solo con **semáforo verde**, un **objetivo a 5 años o más** y las lecciones de *ETF* y de *Riesgo* completas. Con semáforo rojo o amarillo puedes mirar y aprender, sin puntuación. Las acciones individuales son solo para aprender: no tienen guía.
+
+**Explícamelo simple** resume los números en palabras sencillas. Si activas la IA, ella solo redacta: los cálculos los hace la app, revisa cada cifra y te muestra los datos usados.
+
+## 9. Alertas y copias
 
 - **Alertas:** vencimientos, guías listas, revisiones del diario y riesgos. Con Telegram (opcional, pasos en Ajustes) llegan también al celular, sin montos.
 - **Copias:** una cifrada por semana. En Ajustes puedes hacer otra o descargar tus datos.
 
-## 9. Aprender
+## 10. Aprender
 
-En **Aprender** está el glosario (EA, CDT, GMF, Fogafín, ETF, inflación…). En toda la app, el símbolo **?** junto a una palabra abre su explicación.
+En **Aprender** hay una ruta de 8 lecciones de unos 5 minutos, con ejemplos hechos con tus propios montos y preguntas para comprobar que quedó claro. También está el glosario (EA, CDT, GMF, Fogafín, ETF, inflación…). En toda la app, el símbolo **?** junto a una palabra abre su explicación.
 
 ## Lo que la app nunca hará
 

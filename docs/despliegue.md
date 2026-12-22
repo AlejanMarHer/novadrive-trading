@@ -61,11 +61,15 @@ Proyecto con *Root Directory* `backend`, sin framework (lo define `backend/verce
 | `ALLOWED_EMAILS` | tu correo — sensible |
 | `REQUIRE_MFA` | `true` |
 | `FRONTEND_ORIGIN` | `https://investment-intelligence-ai.vercel.app` |
-
 | `CRON_SECRET` | valor aleatorio largo — sensible. Autoriza las tareas automáticas |
 | `BACKUP_ENCRYPTION_KEY` | 32 bytes en base64. **Guárdala también en tu gestor de contraseñas** |
 | `BLOB_READ_WRITE_TOKEN` | la crea Vercel al conectar el almacén Blob **privado** |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | opcionales — sensibles. Pasos en Ajustes → Telegram |
+| `ALPHA_VANTAGE_API_KEY` | sensible. Precios de ETF y acciones. Clave gratuita en [alphavantage.co/support](https://www.alphavantage.co/support/#api-key) |
+| `SEC_EDGAR_USER_AGENT` | opcional — sensible. Un nombre y un correo de contacto tuyos: la SEC lo exige y lo recibe en cada consulta. Solo hace falta para seguir acciones |
+| `GEMINI_API_KEY` | opcional — sensible. De un proyecto de Google **con facturación activa** y límite de gasto. Luego se activa en Ajustes |
+
+Después de cambiar una variable hay que volver a desplegar (*Deployments → ⋯ → Redeploy*).
 
 Si la configuración es insegura (sin MFA, sin correo, origen localhost), la API no arranca y el registro de Vercel dice por qué. `/docs` y `/openapi.json` están apagados en producción.
 

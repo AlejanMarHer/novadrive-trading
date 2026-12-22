@@ -57,5 +57,11 @@ Cabeceras de seguridad (CSP, `X-Frame-Options: DENY`, etc.) en `next.config.mjs`
 ## Fases siguientes
 
 - **Fase 2 (hecha)**: conectores de datos.gov.co en `app/providers`, renta fija y señales de fraude en `app/quant`, guía de 10 pasos (`guide_service` + `content/guides.yaml`), alertas y Telegram, copias cifradas y tareas por `/api/v1/internal/tick` con la cola `job_queue` (ADR 0009).
-- **Fase 3**: adaptadores Twelve Data y SEC EDGAR, explicaciones con Gemini (nivel pago), siempre con la fuente citada.
+- **Fase 3 (hecha)**:
+  - Precios con `providers/alphavantage.py` y cuentas de empresas con `providers/edgar.py`; el cupo diario se reserva en `api_usage` antes de consultar (`usage_service`).
+  - Medidas en pesos con historia semanal (`quant/etf.py`) y puntuación por criterios (`quant/scoring.py`). Decisiones en la ADR 0010.
+  - Guía de 10 pasos para ETF amplios dentro del mismo `guide_service`.
+  - «Explícamelo simple»: `explain_service` arma los datos, `ai/gemini.py` redacta y `ai/validator.py` descarta cualquier texto con cifras que no salgan del motor (ADR 0011).
+  - Ruta de aprendizaje: `content/lessons.yaml` + `education/lessons.py`.
+  - Tablas nuevas: `assets`, `price_history`, `evaluations`, `fundamentals`, `api_usage`, `ai_explanations`.
 - **Fase 4**: laboratorio especulativo con datos de Binance (solo lectura, API en Frankfurt), con tope de porcentaje confirmado por el usuario.

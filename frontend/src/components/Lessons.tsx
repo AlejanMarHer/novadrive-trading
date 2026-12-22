@@ -33,7 +33,7 @@ function LessonView({ l, next, illustrative, onDone, go }: { l: Lesson; next?: L
         <Notice tone="teal">
           <strong className="block">Con números</strong>
           {l.example}
-          {illustrative && <span className="mt-1 block text-xs">Algunas cifras son de ejemplo porque aún no has registrado las tuyas.</span>}
+          {illustrative && <span className="mt-1 block text-xs">Algunas cifras son de ejemplo porque falta registrar algún dato tuyo.</span>}
         </Notice>
         <p className="flex flex-wrap gap-3 text-sm">{l.glossary.map((k) => <Term key={k} k={k} />)}</p>
         <h3 className="border-t border-slate-100 pt-3 font-semibold">Para comprobar que quedó claro</h3>

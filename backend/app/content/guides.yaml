@@ -206,8 +206,8 @@ reasons:
   pierde_inflacion: "Después de impuestos te dejaría {neta} al año, menos que la inflación actual ({inflacion}): perderías poder de compra."
   fondo_historia: "En los últimos años, quien estuvo {plazo} días en este fondo ganó normalmente {base} (antes de impuestos)."
   fondo_tamano: "El fondo maneja {valor_fondo} y tiene {n} inversionistas."
-  etf_historia: "En los períodos de 5 años que ya pasaron, lo normal fue que {monto} cambiaran {base} en pesos, antes de costos e impuestos. Lo que pasó antes no asegura lo que viene."
-  etf_perdedoras: "De todos esos períodos de 5 años, {perdedoras} terminaron en pérdida."
+  etf_historia: "En los períodos de 5 años que ya pasaron, lo normal fue {resultado} en pesos, antes de costos e impuestos. Lo que pasó antes no asegura lo que viene."
+  etf_perdedoras: "De todos esos períodos de 5 años, {con_perdida}."
   etf_amplio: "Es un ETF amplio: reparte el dinero en vez de depender de una sola empresa o sector."
   etf_costo: "Su costo anual propio es de {costo_etf}. Ya viene descontado del precio."
 
@@ -301,4 +301,4 @@ journal:
     expected: "Una ganancia variable y poder retirar cuando lo necesite. En el pasado, en {plazo} días lo normal fue {base} antes de impuestos."
   etf:
     why: "Seguí la guía paso a paso. {razon}"
-    expected: "Mantenerlo 5 años o más. En períodos así, lo normal fue {base} en pesos antes de costos e impuestos, y {perdedoras} de las veces hubo pérdida. Puedo ver caídas de {caida_pct} o más en el camino."
+    expected: "Mantenerlo 5 años o más. En períodos así, lo normal fue {resultado} en pesos antes de costos e impuestos, y {con_perdida}. Puedo ver caídas de {caida_pct} o más en el camino."
