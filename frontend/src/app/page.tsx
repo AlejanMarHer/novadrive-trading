@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
-import { FreshBadge } from "@/components/market";
+import { SourceBadge } from "@/components/market";
 import { Term } from "@/components/Term";
 import { Card, ErrorBox, LightBadge, Loading, Money, Notice } from "@/components/ui";
 import { useApi } from "@/lib/api";
@@ -117,7 +117,7 @@ function Home() {
               {status.data.external_sources.filter((x) => x.key !== "banrep").map((x) => (
                 <li key={x.key} className="flex items-center justify-between gap-2">
                   <span>{x.label}</span>
-                  <FreshBadge status={x.status} />
+                  <SourceBadge source={x} />
                 </li>
               ))}
             </ul>

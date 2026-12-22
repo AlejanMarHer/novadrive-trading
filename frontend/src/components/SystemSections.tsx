@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api, ApiError, download, post, useApi } from "@/lib/api";
 import { formatDate, formatDateTime, localToday } from "@/lib/format";
 import type { SystemStatus } from "@/lib/types";
-import { FreshBadge } from "./market";
+import { SourceBadge } from "./market";
 import { Badge, Button, Card, ErrorBox, Loading, Notice } from "./ui";
 
 function useAction() {
@@ -75,7 +75,7 @@ export function SourcesSection({ status, reload }: { status: SystemStatus | null
             <li key={s.key} className="py-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <a href={s.url} target="_blank" rel="noreferrer noopener" className="font-medium underline">{s.label}</a>
-                <FreshBadge status={s.status} />
+                <SourceBadge source={s} />
               </div>
               <p className="text-xs text-slate-500">Dato del {formatDate(s.data_as_of)} · última consulta {formatDateTime(s.last_success_at)}</p>
               {s.last_error && <p className="mt-1 text-xs text-amber-900">{s.last_error}</p>}

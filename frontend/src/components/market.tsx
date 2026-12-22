@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { formatDate } from "@/lib/format";
-import type { Freshness, GuideCheck } from "@/lib/types";
+import type { Freshness, GuideCheck, Source } from "@/lib/types";
 import { Badge } from "./ui";
 
 const FRESH: Record<Freshness, { label: string; tone: "green" | "amber" | "rose" | "slate" }> = {
@@ -13,6 +13,12 @@ const FRESH: Record<Freshness, { label: string; tone: "green" | "amber" | "rose"
 
 export function FreshBadge({ status }: { status: Freshness }) {
   return <Badge tone={FRESH[status].tone}>{FRESH[status].label}</Badge>;
+}
+
+/** Estado de una fuente. Recién instalada todavía no se ha consultado: eso no es una falla. */
+export function SourceBadge({ source }: { source: Source }) {
+  if (!source.last_success_at && !source.last_error) return <Badge>Esperando primera consulta</Badge>;
+  return <FreshBadge status={source.status} />;
 }
 
 /** Fuente y fecha: ningún dato de mercado se muestra sin esto. */
