@@ -54,8 +54,8 @@ export function MarketView({ coin, advanced }: { coin: LabCoin; advanced: boolea
         <ErrorBox error={q.error} onRetry={q.reload} />
         {!d && q.loading && <Loading />}
         {d && d.candles.length < 2 && <Notice>Todavía estamos trayendo estos datos.</Notice>}
+        {d?.stale && d.candles.length > 1 && <div className="mb-3"><Notice tone="amber">Estos datos llegan solo hasta el {formatDateTime(d.as_of)}. {d.reading ? "Pulsa «Actualizar» arriba." : "Falta traer el resto, así que todavía no damos una lectura."}</Notice></div>}
         {d && <CandleChart key={`${coin.symbol}${frame}`} data={d} />}
-        {d?.stale && d.candles.length > 1 && <div className="mt-2"><Notice tone="amber">La última vela guardada es del {formatDateTime(d.as_of)}. Pulsa «Actualizar» arriba.</Notice></div>}
         {d && <div className="mt-2"><SourceLine source={d.source} url={d.source_url} asOf={d.as_of} /></div>}
       </Card>
       {d && r && (

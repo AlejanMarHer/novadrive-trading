@@ -143,6 +143,17 @@ def test_recupera_huecos(client, bolsa, database):
     assert gaps[0][0] == 0
 
 
+def test_historia_a_medias_no_se_lee_como_actual(client, bolsa, database):
+    _enable(client)
+    _run()
+    _sql(database, "DELETE FROM candles WHERE timeframe = '4h' AND open_time > now() - interval '400 days'")
+    o = client.get(f"{API}/lab").json()["coins"][0]
+    frames = {f["key"]: f for f in o["timeframes"]}
+    assert frames["4h"]["direction"] is None and frames["1d"]["direction"] and "4h" in o["loading"]
+    c = client.get(f"{API}/lab/chart", params={"symbol": "BTC", "timeframe": "4h"}).json()
+    assert c["stale"] is True and c["reading"] is None and len(c["candles"]) == 180
+
+
 def test_binance_caida_conserva_lo_guardado(client, bolsa, database):
     _enable(client)
     _run()

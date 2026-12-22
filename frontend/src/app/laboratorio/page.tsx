@@ -147,6 +147,7 @@ function Lab({ me }: { me: Me }) {
           <PriceCard c={coin} busy={busy} onRefresh={() => refresh([symbol])} />
           <ErrorBox error={error} />
           {busy && coin.loading.length > 0 && <Notice tone="teal">Estamos trayendo varios años de historia. La primera vez puede tardar cerca de un minuto; si sales, sigue sola.</Notice>}
+          {!busy && coin.loading.length > 0 && <Notice>Falta parte de la historia. Se completa sola en la próxima tarea automática (cada 30 minutos) o si pulsas «Actualizar».</Notice>}
           <Choice label="Sección" value={tab} options={TABS} onChange={go} />
           <div key={tab === "practica" ? "practica" : version}>
             {tab === "mercado" && <MarketView coin={coin} advanced={advanced} />}

@@ -58,6 +58,11 @@ def _quote(db: Session, symbol: str, now: datetime, limit: float) -> dict:
     return base | {k: getattr(q, k) for k in ("as_of", "market_cap_usd", "rank", "price_usd", "divergence")}
 
 
+def _current(bars: Bars, step: int, now: datetime) -> bool:
+    """Hay velas suficientes y la última es reciente. Si no, leerlas como si fueran de hoy engañaría (por ejemplo, con la historia a medio cargar)."""
+    return len(bars) > WARMUP and now.timestamp() - (bars.t[-1] + step) <= 3 * step + lab.MAX_DELAY
+
+
 def _loading(db: Session, symbol: str, now: datetime) -> list[str]:
     """Temporalidades cuya historia todavía no está completa."""
     return [t for t in TIMEFRAMES if data.pending(db, symbol, t, now - timedelta(hours=2))]
@@ -70,10 +75,10 @@ def overview(db: Session, profile: InvestorProfile, now: datetime) -> dict:
     if profile.lab_enabled_at is not None:
         for symbol in data.SYMBOLS:
             frames = []
-            for key in TIMEFRAMES:
+            for key, step in TIMEFRAMES.items():
                 bars = data.load(db, symbol, key, lab.RECENT)
-                direction = reading(bars)["direction"] if len(bars) > WARMUP else None
-                frames.append({"key": key, "label": t["timeframes"][key]["label"], "direction": direction, "direction_label": t["direction"][direction] if direction else "Sin datos"})
+                direction = reading(bars)["direction"] if _current(bars, step, now) else None
+                frames.append({"key": key, "label": t["timeframes"][key]["label"], "direction": direction, "direction_label": t["direction"][direction] if direction else "Sin datos recientes"})
             coins.append(
                 {
                     "symbol": symbol, "name": t["coins"][symbol], "asset_id": str(data.asset(db, symbol).id), **_price(db, symbol, now),
@@ -97,6 +102,7 @@ def chart(db: Session, symbol: str, timeframe: str, now: datetime) -> dict:
     }
     if len(bars) > WARMUP:
         out["lines"] = {f"ema{n}": bars.get("ema", n)[-SHOWN:] for n in (20, 50, 200)}
+    if _current(bars, step, now):
         r = reading(bars)
         out["reading"] = r | {"text": reading_text(r)}
     return out
