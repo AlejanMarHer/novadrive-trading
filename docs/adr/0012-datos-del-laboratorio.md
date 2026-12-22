@@ -18,4 +18,4 @@ El plan pedía precios en vivo de Binance por WebSocket, desde Frankfurt. La API
 - Costo cero y unos 11 MB en la base (medido con datos reales).
 - No sirve para operar en minutos, y es intencional: es la zona donde más se pierde.
 - Entre dos tareas puede tocarse una salida o un objetivo. No se pierde: el seguimiento recorre todas las velas de ese lapso. Si una misma vela toca los dos, se cuenta la pérdida.
-- Si Binance rechaza las conexiones desde Estocolmo, el laboratorio avisa y el resto de la app sigue igual.
+- Comprobado el 22 de diciembre de 2026: Binance y CoinGecko responden desde la región `arn1` (Estocolmo) de Vercel. Si algún día rechazan las conexiones, el laboratorio avisa y el resto de la app sigue igual.

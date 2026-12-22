@@ -17,6 +17,7 @@ from tests.test_fase2_flow import API, _ready_user, _sql, _step, bogota_today, f
 from tests.test_fase3_flow import _green, _lessons
 
 FIVE = 300
+PHASE = 2.0  # aquí el salto de `_breakout` activa solo la ruptura
 
 
 class Exchange:
@@ -33,7 +34,8 @@ class Exchange:
         self.down = False
 
     def price(self, t: float) -> float:
-        v = 60_000 * (1 + 0.3 * math.sin(t / (200 * 86_400))) * (1 + 0.01 * math.sin(t / 1500))
+        x = t - self.last  # relativo a la última vela: las de 5 minutos salen iguales a cualquier hora del día
+        v = 60_000 * (1 + 0.3 * math.sin(x / (200 * 86_400))) * (1 + 0.01 * math.sin(x / 1500 + PHASE))
         for at, factor in self.jumps:
             v *= factor if t > at else 1
         return v
