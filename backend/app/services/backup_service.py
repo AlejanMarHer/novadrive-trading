@@ -24,7 +24,7 @@ MAGIC = b"IIA1"
 # La cola es temporal; las tasas y los fondos son públicos y se vuelven a descargar.
 SKIPPED = {
     "job_queue", "job_runs", "backup_files", "source_health", "cdt_reference_rates", "liquidity_funds",
-    "price_history", "evaluations", "fundamentals", "ai_explanations",
+    "price_history", "evaluations", "fundamentals", "ai_explanations", "candles", "market_quotes", "backtest_results",
 }
 # Tablas que la migración ya deja con filas: al restaurar, la copia manda sobre las que comparten clave.
 SEEDED = {"app_parameters": "key", "assets": "symbol"}

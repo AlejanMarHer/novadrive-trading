@@ -50,7 +50,9 @@ function Why({ g, c, act, busy, done }: StepProps) {
               {fresh ? "Usar la oferta que registré después" : "Actualizar datos"}
             </Button>
           )}
-          {g.product_type === "etf"
+          {g.product_type === "cripto"
+            ? <Link href="/laboratorio" className="inline-flex min-h-11 items-center text-sm text-teal-800 underline">Ir al laboratorio</Link>
+            : g.product_type === "etf"
             ? <Link href="/configuracion#fuentes" className="inline-flex min-h-11 items-center text-sm text-teal-800 underline">Ver las fuentes</Link>
             : <Link href="/renta-fija" className="inline-flex min-h-11 items-center text-sm text-teal-800 underline">Ir a Renta fija</Link>}
         </div>
@@ -104,7 +106,7 @@ function CostsForm({ g, c, act, busy }: StepProps) {
 
 function Numbers(p: StepProps) {
   const { g, c, done } = p;
-  const etf = g.product_type === "etf";
+  const etf = g.product_type === "etf" || g.product_type === "cripto"; // los dos cambian de precio y piden costos
   return (
     <div className="space-y-4">
       {etf && !done && <CostsForm {...p} />}
@@ -118,7 +120,7 @@ function Numbers(p: StepProps) {
               <div className="flex justify-between"><dt>Pones</dt><dd className="tabular-nums">{formatCOP(s.capital)}</dd></div>
               <div className="flex justify-between"><dt>{etf ? "Cambio de valor" : "Rendimiento"}</dt><dd className="tabular-nums">{formatCOP(s.gross_interest)}</dd></div>
               {etf && <div className="flex justify-between"><dt>Costos</dt><dd className="tabular-nums">{s.costs ? `-${formatCOP(s.costs)}` : "$0"}</dd></div>}
-              <div className="flex justify-between"><dt>{etf ? "Impuestos" : "Retención"}</dt><dd className="tabular-nums">{s.withholding ? `-${formatCOP(s.withholding)}` : "$0"}</dd></div>
+              <div className="flex justify-between"><dt>{etf ? "Impuestos" : "Retención"}</dt><dd className="tabular-nums">{g.product_type === "cripto" ? "Sin contar" : s.withholding ? `-${formatCOP(s.withholding)}` : "$0"}</dd></div>
               {s.gmf > 0 && <div className="flex justify-between"><dt>4x1000</dt><dd className="tabular-nums">-{formatCOP(s.gmf)}</dd></div>}
               <div className="flex justify-between font-medium"><dt>Ganancia</dt><dd className="tabular-nums">{formatCOP(s.net_gain)}</dd></div>
               {s.real_gain !== null && (
@@ -175,7 +177,7 @@ function Safety({ g, c, act, busy, done }: StepProps) {
     <div className="space-y-4">
       <ul className="space-y-2">{c.checks.map((k: GuideCheck) => <CheckRow key={k.code} level={k.level}>{k.text}</CheckRow>)}</ul>
       <p className="text-sm">
-        Compruébalo tú también en la <a className="text-teal-800 underline" href={c.lookup_url} target="_blank" rel="noreferrer noopener">Superintendencia Financiera</a>. Luego marca:
+        {g.product_type === "cripto" ? "La lista de entidades vigiladas está en la" : "Compruébalo tú también en la"} <a className="text-teal-800 underline" href={c.lookup_url} target="_blank" rel="noreferrer noopener">Superintendencia Financiera</a>. Luego marca:
       </p>
       <div className="space-y-2">
         {c.confirmations.map((x: { key: string; text: string; done: boolean }) => (
@@ -245,7 +247,7 @@ function Reflection({ g, c, act, busy, done }: StepProps) {
   const ready = c.ready || (c.until && new Date(c.until) <= new Date());
   return (
     <div className="space-y-3">
-      <p>{ready ? "Ya pasó tu período de reflexión. Si sigues pensando lo mismo, continúa." : <>Tómate un tiempo. Puedes continuar desde el <strong>{formatDateTime(c.until)}</strong>. No tienes que hacer nada mientras tanto.</>}</p>
+      <p>{ready ? "Ya pasó tu período de reflexión. Si sigues pensando lo mismo, continúa." : <>Tómate un tiempo. Puedes continuar desde el <strong>{formatDateTime(c.until)}</strong> y no tienes que hacer nada mientras tanto.</>}</p>
       <Notice>Puedes aprovechar para comparar otras entidades, hablarlo con alguien de confianza o no hacer nada. Cambiar de opinión también está bien.</Notice>
       <Button disabled={busy || !ready || g.blockers.length > 0} onClick={() => act("steps/8", {})}>{ready ? "Continuar" : "Aún en reflexión"}</Button>
     </div>
@@ -266,7 +268,8 @@ function HowTo({ g, c, act, busy, done }: StepProps) {
 function Register({ g, c, act, busy, done }: StepProps) {
   const d = c.defaults;
   const cdt = g.product_type === "cdt";
-  const etf = g.product_type === "etf";
+  const crypto = g.product_type === "cripto";
+  const etf = g.product_type === "etf" || crypto;
   const [units, setUnits] = useState("");
   const parsedUnits = parseMoney(units);
   const [f, setF] = useState({ amount: d.amount as number | null, rate_ea: d.rate_ea as number | null, term_days: String(d.term_days ?? ""), start_date: localToday(), receipt: "", why: "" });
@@ -285,7 +288,7 @@ function Register({ g, c, act, busy, done }: StepProps) {
       <Field label="Fecha"><TextInput type="date" required max={localToday()} value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
       {cdt && <Field label="Tasa EA pactada"><PctInput value={f.rate_ea} onChange={(rate_ea) => setF({ ...f, rate_ea })} /></Field>}
       {cdt && <Field label="Plazo en días"><TextInput type="number" min={1} max={3650} required value={f.term_days} onChange={(e) => setF({ ...f, term_days: e.target.value })} /></Field>}
-      {etf && <Field label="Unidades que recibiste" hint="Puede tener decimales, por ejemplo 1,25."><TextInput inputMode="decimal" required value={units} onChange={(e) => setUnits(e.target.value)} /></Field>}
+      {etf && <Field label={crypto ? `Cantidad de ${g.subject.symbol} que recibiste` : "Unidades que recibiste"} hint={crypto ? "Cópiala del comprobante, por ejemplo 0,0015." : "Puede tener decimales, por ejemplo 1,25."}><TextInput inputMode="decimal" required value={units} onChange={(e) => setUnits(e.target.value)} /></Field>}
       <Field label="Número de constancia (opcional)"><TextInput value={f.receipt} maxLength={200} onChange={(e) => setF({ ...f, receipt: e.target.value })} /></Field>
       <div className="sm:col-span-2"><Field label="¿Por qué lo decidiste? (opcional)" hint="Queda en tu diario para compararlo después."><TextArea value={f.why} maxLength={2000} onChange={(e) => setF({ ...f, why: e.target.value })} /></Field></div>
       <div className="sm:col-span-2"><Button type="submit" disabled={busy || !f.amount || (cdt && !f.rate_ea) || (etf && !parsedUnits)}>Registrar mi inversión</Button></div>

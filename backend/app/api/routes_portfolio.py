@@ -20,6 +20,7 @@ from app.quant.portfolio import PositionLite, summarize
 from app.schemas import JournalIn, JournalOut, JournalReviewIn, PositionIn, PositionOut
 from app.services.core import all_parameters, audit, param_value
 from app.services.market_service import current_trm
+from app.services.offers_service import position_value, speculative_falls
 
 router = APIRouter()
 
@@ -76,6 +77,20 @@ def delete_position(position_id: uuid.UUID, profile: InvestorProfile = Depends(c
     return Response(status_code=204)
 
 
+def _original_plans(db: Session, profile: InvestorProfile, params: dict) -> list[dict]:
+    """Ante una caída fuerte en cripto se muestra el plan escrito al empezar. Nunca se sugiere poner más dinero."""
+    falls = {p.id: p for p in speculative_falls(db, profile.user_id, params)}
+    entries = db.scalars(select(DecisionJournalEntry).where(DecisionJournalEntry.position_id.in_(falls)).order_by(DecisionJournalEntry.created_at.desc())) if falls else ()
+    plans = {e.position_id: e for e in entries}
+    return [
+        {
+            "position_id": str(p.id), "name": p.name, "change": round(float(position_value(p) / p.amount_invested) - 1, 4),
+            "why": plans[k].why if k in plans else None, "exit_condition": plans[k].exit_condition if k in plans else None,
+        }
+        for k, p in falls.items()
+    ]
+
+
 @router.get("/portfolio/summary", tags=["portafolio"])
 def portfolio_summary(profile: InvestorProfile = Depends(current_profile), db: Session = Depends(get_db)):
     rows = db.scalars(
@@ -100,6 +115,7 @@ def portfolio_summary(profile: InvestorProfile = Depends(current_profile), db: S
         confirmed.max_pct_usd if confirmed else None,
     )
     out["trm"] = trm
+    out["speculative_plans"] = _original_plans(db, profile, params)
     return out
 
 

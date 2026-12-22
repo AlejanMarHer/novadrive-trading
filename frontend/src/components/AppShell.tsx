@@ -71,7 +71,7 @@ function ReadyShell({ children, pathname }: { children: ReactNode; pathname: str
   const alerts = useApi<{ unread: number }>("/alerts");
   const unread = alerts.data?.unread ?? 0;
   const map = useMemo(() => Object.fromEntries((glossary.data?.terms ?? []).map((t) => [t.key, t])), [glossary.data]);
-  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href) || (href === "/oportunidades" && pathname === "/laboratorio"));
 
   return (
     <GlossaryCtx.Provider value={map}>

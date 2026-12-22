@@ -101,7 +101,7 @@ def _guide_facts(db: Session, profile: InvestorProfile, ref: str, today: date) -
     if g is None or g.user_id != profile.user_id or g.current_step < 4:
         raise ExplainError("La guía todavía no llega a los números")
     n = guides.numbers(guides.Context(db, profile, g, guides.utcnow(), today))
-    kind = {"cdt": "CDT", "fondo_liquidez": "fondo de liquidez", "etf": "ETF en dólares"}[g.product_type]
+    kind = {"cdt": "CDT", "fondo_liquidez": "fondo de liquidez", "etf": "ETF en dólares", "cripto": "criptomoneda, especulativa"}[g.product_type]
     facts = [f"Producto: {kind}", f"Monto: {format_cop(n['amount'])}"]
     for s in n["scenarios"]:
         real = "" if s["real_gain"] is None else f" y ganancia real de {format_cop(s['real_gain'])} después de la inflación"

@@ -11,6 +11,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Double,
     ForeignKey,
     Identity,
     Index,
@@ -59,6 +60,7 @@ class InvestorProfile(Base):
     reflection_hours: Mapped[int] = mapped_column(Integer, default=24)
     reflection_hours_speculative: Mapped[int] = mapped_column(Integer, default=72)
     ai_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # el usuario aceptó usar IA
+    lab_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # activó el laboratorio especulativo
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -532,4 +534,109 @@ class AiExplanation(Base):
     kind: Mapped[str] = mapped_column(String(20))
     content: Mapped[dict] = mapped_column(JSONB)
     model: Mapped[str] = mapped_column(String(60))
+    created_at: Mapped[datetime] = _created()
+
+
+# ---------- Fase 4: laboratorio especulativo ----------
+class Candle(Base):
+    """Velas cerradas de Binance, en USDT. Se guardan solo por un tiempo según la temporalidad."""
+    __tablename__ = "candles"
+    symbol: Mapped[str] = mapped_column(String(10), primary_key=True)
+    timeframe: Mapped[str] = mapped_column(String(4), primary_key=True)
+    open_time: Mapped[datetime] = mapped_column(TS, primary_key=True)
+    open: Mapped[float] = mapped_column(Double)
+    high: Mapped[float] = mapped_column(Double)
+    low: Mapped[float] = mapped_column(Double)
+    close: Mapped[float] = mapped_column(Double)
+    volume: Mapped[float] = mapped_column(Double)
+
+
+class MarketQuote(Base):
+    """Capitalización y precio de CoinGecko, y cuánto se aparta del de Binance en ese momento."""
+    __tablename__ = "market_quotes"
+    __table_args__ = (UniqueConstraint("symbol", "as_of", name="uq_market_quote"),)
+    id: Mapped[int] = _big_id()
+    symbol: Mapped[str] = mapped_column(String(10))
+    as_of: Mapped[datetime] = mapped_column(TS)
+    price_usd: Mapped[float] = mapped_column(Double)
+    market_cap_usd: Mapped[float | None] = mapped_column(Double)
+    rank: Mapped[int | None] = mapped_column(Integer)
+    change_24h: Mapped[float | None] = mapped_column(Double)
+    divergence: Mapped[float | None] = mapped_column(Double)
+    source: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class Signal(Base):
+    """Señal en simulación. Lo emitido no se puede cambiar (permiso por columnas): solo se anota cómo terminó."""
+    __tablename__ = "signals"
+    __table_args__ = (
+        UniqueConstraint("symbol", "timeframe", "strategy", "version", "candle_time", name="uq_signal"),
+        Index("ix_signals_emitted", "emitted_at"),
+    )
+    id: Mapped[uuid.UUID] = _uuid()
+    symbol: Mapped[str] = mapped_column(String(10))
+    timeframe: Mapped[str] = mapped_column(String(4))
+    strategy: Mapped[str] = mapped_column(String(20))
+    version: Mapped[int] = mapped_column(Integer)
+    params: Mapped[dict] = mapped_column(JSONB)
+    candle_time: Mapped[datetime] = mapped_column(TS)
+    emitted_at: Mapped[datetime] = mapped_column(TS)
+    price: Mapped[float] = mapped_column(Double)
+    zone_low: Mapped[float] = mapped_column(Double)
+    zone_high: Mapped[float] = mapped_column(Double)
+    stop: Mapped[float] = mapped_column(Double)
+    target: Mapped[float] = mapped_column(Double)
+    valid_until: Mapped[datetime] = mapped_column(TS)
+    expires_at: Mapped[datetime] = mapped_column(TS)
+    context: Mapped[dict] = mapped_column(JSONB)
+    source: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(10), default="abierta")
+    checked_to: Mapped[datetime] = mapped_column(TS)
+    closed_at: Mapped[datetime | None] = mapped_column(TS)
+    exit_price: Mapped[float | None] = mapped_column(Double)
+    result: Mapped[float | None] = mapped_column(Double)
+    created_at: Mapped[datetime] = _created()
+
+
+class BacktestResult(Base):
+    __tablename__ = "backtest_results"
+    __table_args__ = (UniqueConstraint("symbol", "timeframe", "strategy", "version", "data_to", name="uq_backtest"),)
+    id: Mapped[int] = _big_id()
+    symbol: Mapped[str] = mapped_column(String(10))
+    timeframe: Mapped[str] = mapped_column(String(4))
+    strategy: Mapped[str] = mapped_column(String(20))
+    version: Mapped[int] = mapped_column(Integer)
+    data_to: Mapped[datetime] = mapped_column(TS)
+    params: Mapped[dict] = mapped_column(JSONB)
+    result: Mapped[dict] = mapped_column(JSONB)
+    source: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class PracticePosition(Base):
+    """Práctica con dinero ficticio. Nunca representa dinero real."""
+    __tablename__ = "practice_positions"
+    __table_args__ = (Index("ix_practice_user", "user_id", "opened_at"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    symbol: Mapped[str] = mapped_column(String(10))
+    signal_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("signals.id", ondelete="SET NULL"))
+    opened_at: Mapped[datetime] = mapped_column(TS)
+    amount_cop: Mapped[Decimal] = mapped_column(Money)
+    entry_price: Mapped[float] = mapped_column(Double)
+    stop: Mapped[float] = mapped_column(Double)
+    target: Mapped[float | None] = mapped_column(Double)
+    trm_open: Mapped[float] = mapped_column(Double)
+    reason: Mapped[str] = mapped_column(Text)
+    costs: Mapped[dict] = mapped_column(JSONB)
+    status: Mapped[str] = mapped_column(String(10), default="abierta")
+    checked_to: Mapped[datetime] = mapped_column(TS)
+    closed_at: Mapped[datetime | None] = mapped_column(TS)
+    exit_price: Mapped[float | None] = mapped_column(Double)
+    trm_close: Mapped[float | None] = mapped_column(Double)
+    result: Mapped[float | None] = mapped_column(Double)
+    result_cop: Mapped[Decimal | None] = mapped_column(Money)
+    lesson: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()

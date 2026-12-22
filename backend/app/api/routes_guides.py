@@ -40,7 +40,7 @@ def list_guides(profile: InvestorProfile = Depends(current_profile), db: Session
 def start_guide(body: GuideIn, profile: InvestorProfile = Depends(current_profile), db: Session = Depends(get_db)):
     g = guides.create(
         db, profile, body.product_type, body.amount, offer_id=body.offer_id, fund_id=body.fund_id, goal_id=body.goal_id, horizon_days=body.horizon_days,
-        asset_id=body.asset_id, entity_id=body.entity_id, costs=body.costs.model_dump() if body.costs else None,
+        asset_id=body.asset_id, entity_id=body.entity_id, platform=body.platform, costs=body.costs.model_dump() if body.costs else None,
     )
     return guides.view(guides.Context(db, profile, g, guides.utcnow(), user_today(profile)))
 

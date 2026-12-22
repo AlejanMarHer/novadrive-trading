@@ -49,11 +49,11 @@ export function formatDateTime(iso: string | null | undefined): string {
   return new Date(iso).toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** Dólares con dos decimales: "US$ 1.234,50". */
+/** Dólares con dos decimales: "US$ 1.234,50", con espacio fijo para que no se parta en dos líneas. */
 export function formatUSD(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   const [int, dec] = Math.abs(value).toFixed(2).split(".");
-  return `${value < 0 ? "-" : ""}US$ ${int.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${dec}`;
+  return `${value < 0 ? "-" : ""}US$\u00a0${int.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${dec}`;
 }
 
 /** Cantidades largas en pesos o dólares para ejes: 1500000 → "$1,5 M". */

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from functools import cached_property
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,6 +31,7 @@ from app.quant.fraud import SFC_LOOKUP_URL, fraud_level, fraud_signals
 from app.quant.funds import HistoryError, fund_stats
 from app.quant.portfolio import VOLATILE_TYPES
 from app.services import etf_service as etf
+from app.services import lab_data, practice_service
 from app.services import market_service as market
 from app.services import offers_service as offers
 from app.services.core import all_parameters, audit, param_value
@@ -38,6 +40,7 @@ from app.services.diagnostic_service import latest_diagnostic
 REFLECTION_STEP, LAST_STEP = 8, 10
 OK, WARN, BLOCK = "ok", "aviso", "bloquea"
 ETF_MIN_MONTHS = WINDOW_YEARS * 12
+CRYPTO_STALE_DAYS = 3
 BROKER_TYPES = (85, 1)  # comisionistas de bolsa y bancos
 COST_KEYS = ("commission", "fx_spread", "custody_year")
 
@@ -73,6 +76,10 @@ class Context:
     @property
     def is_etf(self) -> bool:
         return self.guide.product_type == "etf"
+
+    @property
+    def is_crypto(self) -> bool:
+        return self.guide.product_type == "cripto"
 
     @property
     def subject(self) -> dict:
@@ -186,6 +193,25 @@ class Context:
             "perfil": (recent, profile_cap, float(self.diagnostic.result["buckets"]["largo"]["etf_pct_range"][1])),
         }
 
+    @cached_property
+    def crypto_room(self) -> dict[str, tuple[Decimal, Decimal, float]]:
+        """Límites para cripto, con el mismo formato de `etf_room`. Aquí la pérdida posible es del 100 %."""
+        if self.limits is None or self.base is None:
+            return {}
+        lim, base = self.limits, self.base
+        crypto = sum((self.cop(p) for p in self.positions if p.product_type == "cripto"), Decimal("0"))
+        held = sum((self.cop(p) for p in self.positions if str(p.asset_id) == self.subject["asset_id"]), Decimal("0"))
+        usd = sum((self.cop(p) for p in self.positions if p.currency == "USD" or p.asset_id is not None), Decimal("0"))
+        pcts = {
+            "especulativo": (crypto, lim.max_pct_speculative), "activo": (held, lim.max_pct_per_asset), "usd": (usd, lim.max_pct_usd),
+            "perdida": (crypto, lim.max_hypothetical_loss_pct),
+        }
+        return {k: (current, base * pct, float(pct)) for k, (current, pct) in pcts.items()}
+
+    @cached_property
+    def lab_lock(self) -> dict:
+        return practice_service.locks(self.db, self.profile, self.today)["crypto_guide"]
+
     @property
     def costs(self) -> Costs | None:
         c = self.subject.get("costs")
@@ -200,9 +226,9 @@ class Context:
     def max_amount(self) -> int | None:
         if self.emergency_use:
             return None
-        if self.is_etf:
+        if self.is_etf or self.is_crypto:
             caps = [] if self.available is None else [self.available]
-            caps += [max(cap - current, Decimal("0")) for current, cap, _ in self.etf_room.values()]
+            caps += [max(cap - current, Decimal("0")) for current, cap, _ in (self.etf_room if self.is_etf else self.crypto_room).values()]
             return int(min(caps)) if caps else None
         caps = [c for c in (self.available, self.asset_cap) if c is not None]
         if self.is_cdt and self.limits is not None:
@@ -234,6 +260,14 @@ class Context:
                 "caida_desde": date.fromisoformat(st["drawdown_from"]), "caida_hasta": date.fromisoformat(st["drawdown_to"]), "con_perdida": f"{format_pct(st['losing_share'])} terminó en pérdida" if st["losing_share"] else "ninguno terminó en pérdida",
                 "resultado": f"{'ganar' if st['base'] >= 0 else 'perder'} {format_pct(abs(st['base']))}", "retencion": self.etf_tax["dividend"], "ganancia_ocasional": self.etf_tax["gains"],
                 "costo_etf": format_pct(s["expense_ratio"], 2) if s["expense_ratio"] is not None else "que indique su ficha",
+            }
+        elif self.is_crypto:
+            st = s["stats"]
+            w |= {
+                "nombre": s["name"], "simbolo": s["symbol"], "caida_pct": float(abs(st["max_drawdown"])), "peor": float(abs(st["pessimistic"])),
+                "desde": date.fromisoformat(st["from"]), "hasta": date.fromisoformat(st["to"]),
+                "caida_desde": date.fromisoformat(st["drawdown_from"]), "caida_hasta": date.fromisoformat(st["drawdown_to"]),
+                "con_perdida": f"{format_pct(st['losing_share'], 0)} de ellos terminó en pérdida",
             }
         else:
             st = s["stats"]
@@ -297,6 +331,23 @@ def _etf_subject(db: Session, asset_id, entity: dict, costs: dict | None) -> dic
     }
 
 
+def _crypto_subject(db: Session, asset_id, platform: str | None, costs: dict | None) -> dict:
+    a = db.get(Asset, asset_id) if asset_id is not None else None
+    if a is None or not a.active or a.kind != "cripto":
+        raise GuideError("not_found", "Criptomoneda no encontrada", 404)
+    platform = " ".join((platform or "").split())
+    if len(platform) < 2:
+        raise GuideError("missing_entity", "Escribe el nombre de la plataforma donde lo harías")
+    price, e = etf.latest_price(db, a.id), lab_data.latest_evaluation(db, a.id)
+    if price is None or e is None:
+        raise GuideError("no_data", "Todavía no tenemos la historia de esta moneda. Activa el laboratorio y vuelve en unas horas.", 503)
+    return {
+        "entity_name": platform, "asset_id": str(a.id), "symbol": a.symbol, "name": a.name, "price_usd": float(price.close), "price_as_of": price.as_of.isoformat(),
+        "price_source": price.source, "stats": {k: v for k, v in e.metrics.items() if k != "chart"}, "evaluated_on": e.as_of.isoformat(),
+        "source": e.source, "source_url": e.source_url, "costs": costs,
+    }
+
+
 def _broker(db: Session, entity_id) -> dict:
     e = db.get(RegulatedEntity, entity_id) if entity_id is not None else None
     if e is None or e.entity_type not in BROKER_TYPES:
@@ -313,7 +364,7 @@ def _own_offer(db: Session, user_id, offer_id: uuid.UUID) -> CdtOffer:
 
 def create(
     db: Session, profile: InvestorProfile, product_type: str, amount: Decimal, *, offer_id=None, fund_id=None, goal_id=None, horizon_days: int = 180,
-    asset_id=None, entity_id=None, costs: dict | None = None,
+    asset_id=None, entity_id=None, platform: str | None = None, costs: dict | None = None,
 ) -> DecisionGuide:
     if goal_id is not None:
         goal = db.get(Goal, goal_id)
@@ -327,6 +378,14 @@ def create(
     elif product_type == "etf":
         subject = _etf_subject(db, asset_id, _broker(db, entity_id), costs)
         title = f"ETF {subject['symbol']} – {subject['name']}"
+    elif product_type == "cripto":
+        if goal_id is not None:
+            raise GuideError("no_goal", "Las criptomonedas no sirven para una meta: usa solo dinero que puedas perder completo")
+        lock = practice_service.locks(db, profile, utcnow().astimezone(ZoneInfo(profile.timezone)).date())["crypto_guide"]
+        if not lock["open"]:
+            raise GuideError("lab_locked", fill(_content()["checks"]["cripto_candado"], {"falta": practice_service.missing(lock)}), 409)
+        subject = _crypto_subject(db, asset_id, platform, costs)
+        title = f"{subject['name']} ({subject['symbol']})"
     else:
         fund = db.get(LiquidityFund, fund_id) if fund_id is not None else None
         if fund is None:
@@ -368,11 +427,18 @@ def data_items(c: Context) -> list[dict]:
         t = c.trm
         add("trm", t["status"] if t else NO_DISPONIBLE, t["as_of"] if t else None, t["source"] if t else None, t["source_url"] if t else None,
             "Actualiza la fuente en Ajustes → Fuentes.")
+    elif c.is_crypto:
+        refresh_tip = "Se actualiza sola mientras el laboratorio esté activo. Cuando haya un dato nuevo, pulsa «Actualizar datos»."
+        add("precio_cripto", classify(date.fromisoformat(s["price_as_of"]), c.today, CRYPTO_STALE_DAYS), s["price_as_of"], s["price_source"], s["source_url"], refresh_tip)
+        add("historia_cripto", classify(date.fromisoformat(s["evaluated_on"]), c.today, etf.EVALUATION_MAX_DAYS), s["evaluated_on"], s["source"], s["source_url"], refresh_tip)
+        t = c.trm
+        add("trm", t["status"] if t else NO_DISPONIBLE, t["as_of"] if t else None, t["source"] if t else None, t["source_url"] if t else None,
+            "Actualiza la fuente en Ajustes → Fuentes.")
     else:
         add("fondo", PROVIDERS["fic"].classify_freshness(date.fromisoformat(s["as_of"]), c.today), s["as_of"], s["source"], s["source_url"],
             "Pulsa «Actualizar datos» en esta guía.")
     for key, src in (("vigiladas", "sfc_entidades"), ("fogafin", "fogafin")):
-        if key == "fogafin" and not c.is_cdt:
+        if c.is_crypto or (key == "fogafin" and not c.is_cdt):  # las plataformas de cripto no están en esas listas
             continue
         st, p = market.source_state(c.db, src, c.today), PROVIDERS[src]
         add(key, st["status"], st["as_of"].isoformat() if st["as_of"] else None, p.label, p.info_url, "Actualiza la fuente en Ajustes → Fuentes.")
@@ -398,6 +464,8 @@ def reasons(c: Context) -> list[str]:
         out.append(c.text("reasons", "etf_amplio"))
         if c.subject["expense_ratio"] is not None:
             out.append(c.text("reasons", "etf_costo"))
+    elif c.is_crypto:
+        out += [c.text("reasons", k) for k in ("cripto_especulacion", "cripto_historia")]
     else:
         out.append(c.text("reasons", "fondo_historia"))
         out.append(c.text("reasons", "fondo_tamano", valor_fondo=c.subject["fund_value_cop"], n=c.subject["investors"] or 0))
@@ -422,6 +490,9 @@ def fit_checks(c: Context) -> list[dict]:
         add(OK, "semaforo_ok") if d.traffic_light == "verde" else add(BLOCK, "semaforo_no_verde", "/diagnostico?paso=resultado")
         pending = missing_for_etf(c.db, c.guide.user_id)
         add(BLOCK, "lecciones_pendientes", "/aprender", lecciones=" y ".join(f"«{t}»" for t in pending)) if pending else add(OK, "lecciones_ok")
+    elif c.is_crypto:
+        add(OK, "semaforo_ok") if d.traffic_light == "verde" else add(BLOCK, "cripto_semaforo", "/diagnostico?paso=resultado")
+        add(OK, "cripto_candado_ok") if c.lab_lock["open"] else add(BLOCK, "cripto_candado", "/laboratorio", falta=practice_service.missing(c.lab_lock))
     elif d.traffic_light == "rojo":
         add(BLOCK, "semaforo_rojo", "/diagnostico?paso=resultado") if c.is_cdt else add(WARN, "semaforo_rojo_fondo", "/diagnostico?paso=resultado")
     else:
@@ -435,7 +506,10 @@ def fit_checks(c: Context) -> list[dict]:
             fits = current + c.amount <= cap
             add(OK if fits else BLOCK, f"etf_{name}_{'ok' if fits else 'excede'}", None if fits else "/diagnostico?paso=resultado" if name == "perfil" else "/configuracion#limites",
                 limite=pct, actual=int(current), maximo=c.max_amount or 0)
-        if c.asset_cap is not None and not c.is_etf:
+        for name, (current, cap, pct) in c.crypto_room.items() if c.is_crypto else ():
+            fits = current + c.amount <= cap
+            add(OK if fits else BLOCK, f"cripto_{name}_{'ok' if fits else 'excede'}", None if fits else "/configuracion#limites", limite=pct, actual=int(current), maximo=c.max_amount or 0)
+        if c.asset_cap is not None and not (c.is_etf or c.is_crypto):
             fits = c.amount <= c.asset_cap
             add(OK if fits else BLOCK, "activo_ok" if fits else "activo_excede", None if fits else "/configuracion#limites",
                 limite=float(c.limits.max_pct_per_asset), maximo=c.max_amount or 0)
@@ -461,11 +535,13 @@ def fit_checks(c: Context) -> list[dict]:
             add(OK, "etf_horizonte_ok", nombre=g.name, fecha=g.target_date)
         else:
             add(BLOCK, "etf_horizonte_no", nombre=g.name, fecha=g.target_date)
+    elif c.is_crypto:
+        add(WARN, "cripto_sin_meta")
     elif g is not None and months_between(c.today, g.target_date) >= 60:
         add(WARN, "horizonte_fondo_largo", nombre=g.name)
     else:
         add(OK, "horizonte_fondo_ok")
-    add(WARN, "dolar_etf") if c.is_etf else add(OK, "dolar_ok")
+    add(WARN, "dolar_etf" if c.is_etf else "dolar_cripto") if c.is_etf or c.is_crypto else add(OK, "dolar_ok")
     return out
 
 
@@ -492,6 +568,12 @@ def numbers(c: Context) -> dict:
             "scenarios": etf.scenarios(float(c.amount), c.subject["stats"], c.costs or Costs(), c.etf_tax, infl), "costs": c.subject["costs"],
             "costs_missing": c.costs is None, "unverified_taxes": c.etf_tax["unverified"], "worst_amount": -c.words["caida_cop"], "withholding_rate": c.etf_tax["gains"],
             "assumptions": c.text("notes", "etf_supuestos"),
+        }
+    elif c.is_crypto:
+        # Sin impuestos: en cripto dependen de cuánto tiempo la tengas y de tu declaración. La peor cifra es siempre el total.
+        out |= {
+            "scenarios": etf.scenarios(float(c.amount), c.subject["stats"], c.costs or Costs(), {"dividend": 0.0, "gains": 0.0}, infl, years=1), "costs": c.subject["costs"],
+            "costs_missing": c.costs is None, "unverified_taxes": [], "worst_amount": -int(c.amount), "withholding_rate": 0.0, "assumptions": c.text("notes", "cripto_supuestos"),
         }
     else:
         st, days = c.subject["stats"], c.subject["horizon_days"]
@@ -534,7 +616,11 @@ def safety(c: Context) -> dict:
         else:
             add(OK if value else BLOCK, f"{prefix}_{'si' if value else 'no'}", fecha=date.fromisoformat(checked))
 
-    by(e["supervised"], "vigilada", e["sfc_checked_at"])
+    if c.is_crypto:
+        for code in ("cripto_sin_vigilancia", "cripto_sin_seguro", "cripto_impuestos"):
+            add(WARN, code)
+    else:
+        by(e["supervised"], "vigilada", e["sfc_checked_at"])
     if c.is_cdt:
         by(e["fogafin"], "fogafin", e["fogafin_checked_at"])
         coverage, total = c.words["cobertura"], int(c.deposits + c.amount + c.outcome().gross_interest)
@@ -543,9 +629,9 @@ def safety(c: Context) -> dict:
     elif c.is_etf:
         for code in ("etf_sin_seguro", "etf_impuestos", "etf_dividendos"):
             add(WARN, code)
-    else:
+    elif not c.is_crypto:
         add(WARN, "fondo_sin_seguro")
-    signals = fraud_signals(
+    signals = [] if c.is_crypto else fraud_signals(
         supervised=e["supervised"], rate_ea=c.subject.get("rate_ea"), reference_ea=c.reference["rate_ea"] if c.reference else None,
         margin=float(param_value(c.params, "suspicious_rate_margin", 0.05)), text=f"{c.subject['source']} {c.subject.get('notes') or ''}" if c.is_cdt else "",
     )
@@ -554,7 +640,7 @@ def safety(c: Context) -> dict:
         checks.append({"code": s["code"], "level": WARN, "text": fill(_content()["fraud"][s["code"]], s["params"])})
     if len(others) >= 2:
         checks[-1]["level"] = BLOCK
-    if not others:
+    if not others and not c.is_crypto:  # en cripto no hay nada que comprobar: lo dice la persona en las confirmaciones
         add(OK, "sin_senales")
     done = c.guide.steps.get("6", {}).get("confirmed", [])
     return {
@@ -575,8 +661,8 @@ def blockers(c: Context, step: int) -> list[dict]:
         ]
     if step >= 3:
         out += [{"step": 3, "text": k["text"], "link": k["link"]} for k in fit_checks(c) if k["level"] == BLOCK]
-    if step >= 4 and c.is_etf and c.costs is None:
-        out.append({"step": 4, "text": c.text("notes", "etf_faltan_costos")})
+    if step >= 4 and (c.is_etf or c.is_crypto) and c.costs is None:
+        out.append({"step": 4, "text": c.text("notes", "etf_faltan_costos" if c.is_etf else "cripto_faltan_costos")})
     if step >= 6:
         out += [{"step": 6, "text": k["text"]} for k in safety(c)["checks"] if k["level"] == BLOCK]
     return out
@@ -677,7 +763,7 @@ def complete_step(c: Context, step: int, confirmed: list[str]) -> None:
     if step == REFLECTION_STEP and (g.reflection_until is None or c.now < g.reflection_until):
         raise GuideError("reflection_pending", "Tu período de reflexión aún no termina", 409)
     if step == 7:
-        g.reflection_until = c.now + timedelta(hours=c.profile.reflection_hours)
+        g.reflection_until = c.now + timedelta(hours=c.profile.reflection_hours_speculative if c.is_crypto else c.profile.reflection_hours)
     g.steps = {**g.steps, str(step): data}
     g.current_step = step + 1
     audit(c.db, g.user_id, "avanzar", "decision_guides", str(g.id), {"paso": step})
@@ -719,6 +805,12 @@ def refresh(c: Context, amount: Decimal | None, offer_id, entity_id=None, costs:
         if any(new[k] != s[k] for k in ("costs", "entity_name")):  # los números del paso 4 ya son otros
             _back_to(g, 4)
         g.subject = new
+    elif c.is_crypto:
+        s = g.subject
+        new = _crypto_subject(c.db, uuid.UUID(s["asset_id"]), s["entity_name"], costs or s["costs"])
+        if new["costs"] != s["costs"]:
+            _back_to(g, 4)
+        g.subject = new
     elif not c.is_cdt:
         s = g.subject
         fund = next(
@@ -745,7 +837,8 @@ def _back_to(g: DecisionGuide, step: int) -> None:
 
 def _check_units(c: Context, amount: Decimal, units: Decimal, start_date: date) -> None:
     """Para una compra reciente, unidades × precio × TRM debe parecerse a lo pagado: atrapa comas y ceros de más."""
-    price = etf.latest_price(c.db, uuid.UUID(c.subject["asset_id"]))
+    asset_id = uuid.UUID(c.subject["asset_id"])
+    price = etf.price_on(c.db, asset_id, start_date) or etf.latest_price(c.db, asset_id)
     if price is None or c.trm is None or (c.today - start_date).days > 15:
         return
     expected = units * price.close * Decimal(str(c.trm["value"]))
@@ -773,9 +866,9 @@ def register(
         g.amount = amount
         g.subject = s = {**s, "rate_ea": float(rate_ea), "term_days": term_days}
     asset_id = None
-    if c.is_etf:
+    if c.is_etf or c.is_crypto:
         if units is None:
-            raise GuideError("missing_data", "Escribe cuántas unidades del ETF recibiste")
+            raise GuideError("missing_data", "Escribe cuántas unidades del ETF recibiste" if c.is_etf else f"Escribe cuánto {s['symbol']} recibiste")
         _check_units(c, amount, units, start_date)
         asset_id = uuid.UUID(s["asset_id"])
         g.amount = amount
@@ -788,7 +881,7 @@ def register(
     position = PortfolioPosition(
         user_id=g.user_id, product_type=g.product_type, name=g.title[:120], entity=s["entity_name"][:120], currency="COP", amount_invested=amount,
         rate_ea=rate_ea if c.is_cdt else None, start_date=start_date, maturity_date=maturity, status="activa",
-        notes=f"Comprobante: {receipt}" if receipt else None, asset_id=asset_id, units=units if c.is_etf else None,
+        notes=f"Comprobante: {receipt}" if receipt else None, asset_id=asset_id, units=units if asset_id else None,
     )
     c.db.add(position)
     c.db.flush()

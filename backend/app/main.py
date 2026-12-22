@@ -12,13 +12,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import (
-    routes_alerts, routes_finance, routes_guides, routes_internal, routes_market, routes_opportunities, routes_portfolio, routes_system, routes_user,
+    routes_alerts, routes_finance, routes_guides, routes_internal, routes_lab, routes_market, routes_opportunities, routes_portfolio, routes_system, routes_user,
 )
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.ratelimit import RateLimitMiddleware
 from app.core.security import get_current_user
+from app.providers.base import ProviderError
 from app.services.guide_service import GuideError
+from app.services.practice_service import LabError
 
 API_PREFIX = "/api/v1"
 
@@ -34,7 +36,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Investment Intelligence AI",
-        version="0.3.0",
+        version="0.4.0",
         description="API privada de apoyo a decisiones de inversión. No ejecuta operaciones financieras.",
         docs_url="/docs" if settings.environment != "production" else None,
         redoc_url=None,
@@ -55,14 +57,19 @@ def create_app() -> FastAPI:
         """Sin autenticación y sin datos: solo indica que el proceso está vivo (para el monitoreo)."""
         return {"status": "ok"}
 
-    for module in (routes_user, routes_finance, routes_portfolio, routes_market, routes_opportunities, routes_guides, routes_alerts, routes_system):
+    for module in (routes_user, routes_finance, routes_portfolio, routes_market, routes_opportunities, routes_guides, routes_lab, routes_alerts, routes_system):
         # Toda ruta bajo /api/v1 exige sesión válida, allowlist y MFA (incluso el contenido educativo).
         app.include_router(module.router, prefix=API_PREFIX, dependencies=[Depends(get_current_user)])
     # Única excepción: el reloj de Vercel no tiene sesión y se identifica con CRON_SECRET (ADR 0009).
     app.include_router(routes_internal.router, prefix=API_PREFIX)
 
+    @app.exception_handler(ProviderError)
+    def provider_error(_, exc: ProviderError):
+        return JSONResponse({"detail": {"code": "source_down", "message": f"{exc}. Intenta más tarde."}}, status_code=503)
+
+    @app.exception_handler(LabError)
     @app.exception_handler(GuideError)
-    def guide_error(_, exc: GuideError):
+    def guide_error(_, exc: GuideError | LabError):
         return JSONResponse({"detail": {"code": exc.code, "message": exc.message}}, status_code=exc.status)
 
     return app

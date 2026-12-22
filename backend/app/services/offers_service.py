@@ -24,6 +24,12 @@ def position_value(p: PortfolioPosition) -> Decimal:
     return p.current_value if p.current_value is not None else p.amount_invested
 
 
+def speculative_falls(db: Session, user_id, params: dict) -> list[PortfolioPosition]:
+    """Inversiones en cripto que cayeron más del umbral desde que se registraron."""
+    limit = Decimal(str(param_value(params, "lab_fall_alert", 0.25)))
+    return [p for p in active_positions(db, user_id) if p.product_type == "cripto" and p.amount_invested > 0 and position_value(p) <= p.amount_invested * (1 - limit)]
+
+
 def deposits_at(positions: list[PortfolioPosition], entity_name: str) -> Decimal:
     """Depósitos en pesos ya registrados en esa entidad (compara nombres sin tildes ni «S.A.»)."""
     return sum(

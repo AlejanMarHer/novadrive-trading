@@ -4,10 +4,11 @@ import { AppShell } from "@/components/AppShell";
 import { Term } from "@/components/Term";
 import { Badge, Button, Card, ErrorBox, Field, Loading, Money, MoneyInput, Notice, PctInput, Select, TextArea, TextInput } from "@/components/ui";
 import { BackupsSection, ServicesSection, SourcesSection, SystemSection, TelegramSection } from "@/components/SystemSections";
+import { LockList } from "@/components/Lab";
 import { ApiError, put, useApi } from "@/lib/api";
 import { signOut } from "@/lib/auth";
 import { formatDate, formatPct, localToday } from "@/lib/format";
-import { PROFILE_LABELS, type Limits, type Me, type Parameter, type Profile, type QuestionnaireResult, type SystemStatus } from "@/lib/types";
+import { PROFILE_LABELS, type LabOverview, type Limits, type Me, type Parameter, type Profile, type QuestionnaireResult, type SystemStatus } from "@/lib/types";
 
 const ORDER = ["conservador", "moderado_conservador", "moderado", "arriesgado"];
 
@@ -22,6 +23,8 @@ function ProfileSection({ me, reload }: { me: Me; reload: () => void }) {
 
   const moreAggressive = q.data && ORDER.indexOf(p.configured_risk_profile) > ORDER.indexOf(q.data.profile);
   const toIntermediate = p.experience_level === "intermedio" && me.profile.experience_level !== "intermedio";
+
+  const lab = useApi<LabOverview>(toIntermediate ? "/lab" : null);
 
   async function save() {
     setError(null);
@@ -93,6 +96,12 @@ function ProfileSection({ me, reload }: { me: Me; reload: () => void }) {
               Entiendo que el nivel intermedio habilita módulos de mayor riesgo y que el trading con dinero real exige antes un historial
               prospectivo en simulación.
             </label>
+            {lab.data && !lab.data.locks.intermediate.open && (
+              <div className="mt-3">
+                <strong>Antes te falta:</strong>
+                <LockList lock={lab.data.locks.intermediate} />
+              </div>
+            )}
           </Notice>
         </div>
       )}
@@ -109,7 +118,7 @@ function ProfileSection({ me, reload }: { me: Me; reload: () => void }) {
       )}
       <ErrorBox error={error} />
       {msg && <p className="mt-3 text-sm text-emerald-800">{msg}</p>}
-      <Button className="mt-4" onClick={save} disabled={toIntermediate && !ackLevel}>
+      <Button className="mt-4" onClick={save} disabled={toIntermediate && (!ackLevel || !lab.data?.locks.intermediate.open)}>
         Guardar perfil
       </Button>
     </Card>

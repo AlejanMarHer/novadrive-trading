@@ -183,7 +183,7 @@ lessons:
       - "Ante la duda, no envíes dinero. Busca la entidad en la lista de la Superintendencia Financiera y cuéntaselo a alguien de confianza."
     example: "Si pusieras {especulativo} (tu límite especulativo) y cayera 80 %, quedarían {queda}. Para volver al punto de partida tendría que multiplicarse por 5."
     glossary: [volatilidad, sfc, diversificacion]
-    unlocks: "Es requisito para el laboratorio especulativo de la próxima fase, que en nivel principiante es solo simulación."
+    unlocks: "Es requisito para la guía de criptomonedas del laboratorio especulativo, junto con 30 días de práctica simulada."
     quiz:
       - key: cuanto
         text: "¿Con qué dinero tendría sentido experimentar en cripto?"

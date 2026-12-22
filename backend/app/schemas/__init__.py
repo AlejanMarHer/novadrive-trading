@@ -351,7 +351,7 @@ class EtfCostsIn(BaseModel):
 
 class GuideIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    product_type: Literal["cdt", "fondo_liquidez", "etf"]
+    product_type: Literal["cdt", "fondo_liquidez", "etf", "cripto"]
     amount: Decimal = Field(gt=0, le=Decimal("1e13"), max_digits=18, decimal_places=2)
     offer_id: uuid.UUID | None = None
     fund_id: int | None = None
@@ -359,6 +359,7 @@ class GuideIn(BaseModel):
     horizon_days: int = Field(default=180, ge=30, le=365)
     asset_id: uuid.UUID | None = None
     entity_id: uuid.UUID | None = Field(default=None, description="Comisionista o banco donde se haría (solo ETF)")
+    platform: str | None = Field(default=None, max_length=80, description="Plataforma donde se haría (solo criptomonedas)")
     costs: EtfCostsIn | None = None
 
 
@@ -424,3 +425,35 @@ class ExplainIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["diagnostico", "activo", "guia"]
     ref: str | None = Field(default=None, max_length=60)
+
+
+# ---------- Fase 4: laboratorio especulativo ----------
+Coin = Literal["BTC", "ETH"]
+
+
+class LabSettingsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+    acknowledged: bool = Field(default=False, description="La persona entiende que es una simulación para aprender")
+
+
+class LabRefreshIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    symbol: Coin
+
+
+class PracticeIn(BaseModel):
+    """Práctica con dinero ficticio. La razón y el punto de salida se escriben antes de empezar."""
+
+    model_config = ConfigDict(extra="forbid")
+    symbol: Coin
+    amount: Decimal = Field(ge=1000, le=Decimal("1e9"), max_digits=18, decimal_places=2)
+    signal_id: uuid.UUID | None = None
+    stop: float | None = Field(default=None, gt=0, le=1e9, allow_inf_nan=False)
+    target: float | None = Field(default=None, gt=0, le=1e9, allow_inf_nan=False)
+    reason: str = Field(min_length=5, max_length=1000)
+
+
+class PracticeNoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lesson: str = Field(min_length=3, max_length=1000)

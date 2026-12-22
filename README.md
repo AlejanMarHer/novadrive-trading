@@ -12,7 +12,7 @@ Aplicación web **privada y de un solo usuario** que ayuda a una persona en Colo
 | 1 | «Mi base financiera»: acceso con MFA, diagnóstico, semáforo, capital invertible, objetivos, «¿Qué hago hoy?», glosario, portafolio manual, diario de decisiones | Hecha y desplegada: frontend y API en Vercel, base de datos y acceso en Supabase ([docs/despliegue.md](docs/despliegue.md)) |
 | 2 | «Renta fija guiada»: comparador de CDT y fondos de liquidez con datos oficiales, revisión de entidades y señales de fraude, guía de 10 pasos, alertas (Telegram opcional), tareas automáticas y copias cifradas | Hecha |
 | 3 | ETF y acciones con historia en pesos, puntuación explicada, guía de 10 pasos para ETF amplios, ruta de 8 lecciones y «Explícamelo simple» (IA opcional con validador de cifras) | Hecha |
-| 4 | Laboratorio especulativo (Binance, solo lectura) | Pendiente |
+| 4 | Laboratorio especulativo: BTC y ETH con datos públicos de Binance y CoinGecko, señales en simulación, práctica con dinero ficticio, pruebas con historia y guía de cripto bloqueada hasta completar la preparación | Hecha |
 | 5 | Endurecimiento de seguridad | Pendiente |
 | 6 | Alternativas | Pendiente |
 

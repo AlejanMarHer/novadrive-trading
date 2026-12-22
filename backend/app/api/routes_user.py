@@ -30,6 +30,7 @@ from app.services.core import all_parameters, audit, param_value
 from app.services.diagnostic_service import latest_questionnaire, profile_context
 from app.services.jobs import WORKER_KEY
 from app.services.market_service import sources_view
+from app.services.practice_service import locks, missing
 from app.services.today_service import today_view
 
 router = APIRouter()
@@ -57,6 +58,9 @@ def update_profile(body: ProfileUpdate, profile: InvestorProfile = Depends(curre
                     "message": "Pasar a nivel intermedio habilita módulos de mayor riesgo. Debes confirmar que lo entiendes.",
                 },
             )
+        lock = locks(db, profile, user_today(profile))["intermediate"]
+        if not lock["open"]:
+            raise HTTPException(status_code=409, detail={"code": "level_locked", "message": f"Para pasar a intermedio te falta: {missing(lock)}."})
     lo = changes.get("reference_capital_min", profile.reference_capital_min)
     hi = changes.get("reference_capital_max", profile.reference_capital_max)
     if lo > hi:

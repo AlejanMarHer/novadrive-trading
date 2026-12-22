@@ -1,7 +1,7 @@
 # Guía de Decisión Paso a Paso (sección 5). Contenido versionado y separado del código.
 # Reglas: lenguaje simple, sin presión y sin prometer resultados. Los valores entre llaves los pone el motor.
 # Si cambias una pregunta o un paso, sube `version`.
-version: 2
+version: 3
 
 steps:
   1: "¿Qué es esto?"
@@ -187,8 +187,69 @@ products:
       - "Guarda el comprobante: monto en pesos, número de unidades, precio en dólares y tasa de cambio. Los vas a necesitar para tu declaración de renta."
       - "Vuelve aquí y registra el monto y las unidades. La app seguirá su valor en pesos."
 
+  cripto:
+    name: "Criptomoneda"
+    what:
+      - "Una criptomoneda es un registro digital que la gente compra y vende por internet. No paga intereses ni tiene una empresa detrás que produzca algo."
+      - "En este caso pondrías {monto} en {nombre} ({simbolo}) a través de {entidad}."
+      - "Su precio depende solo de cuánto quiera pagar otra persona. Cambia a toda hora, todos los días, y en dólares."
+      - "Esto es especulación, no ahorro ni inversión para tus metas. Hazlo únicamente con dinero que puedas perder completo."
+    analogy: "Se parece más a comprar una pieza de colección que a poner plata en el banco: vale lo que alguien quiera pagar ese día, y puede llegar un día en que nadie quiera."
+    glossary: [volatilidad, riesgo_cambiario, maxima_caida, sfc]
+    lockup: "Puedes intentar vender a cualquier hora, pero depende de que la plataforma funcione y te deje retirar. Ha habido plataformas que cerraron con el dinero de sus clientes adentro."
+    worst: "Puedes perder los {monto} completos. Sin llegar a eso, su mayor caída en pesos fue de {caida_pct}, entre el {caida_desde} y el {caida_hasta}."
+    risks:
+      - title: "Perderlo todo"
+        text: "Ya cayó {caida_pct} y nada impide que caiga más. No hay un valor mínimo ni alguien obligado a devolverte algo."
+      - title: "La plataforma y tus claves"
+        text: "Si la plataforma quiebra o la roban, o si pierdes o entregas tus claves, puede que nadie te responda. No hay seguro de depósitos."
+      - title: "Tus propias emociones"
+        text: "Es fácil comprar por entusiasmo cuando sube y vender por miedo cuando cae. Por eso escribes tu plan antes y no pones más dinero cuando baja."
+    invalidation:
+      - "Vas a necesitar este dinero o tienes que usar tu fondo de emergencia."
+      - "Tu semáforo deja de estar en verde."
+      - "Supera tu límite especulativo porque subió mucho: considera devolver una parte a tu inversión principal."
+      - "La plataforma pone trabas para retirar o cambia sus condiciones."
+      - "Sientes ganas de poner más dinero para recuperar lo perdido."
+    questions:
+      - key: perdida
+        text: "¿Cuánto de este dinero podrías perder?"
+        options:
+          a: "Como mucho la mitad"
+          b: "Todo"
+          c: "Nada, si espero lo suficiente"
+        correct: b
+        explain: "No hay un piso ni alguien obligado a devolverte. Por eso solo se usa dinero que puedes perder completo."
+      - key: vigilancia
+        text: "Si la plataforma se queda con tu dinero, ¿quién te lo devuelve?"
+        options:
+          a: "Fogafín, hasta el tope del seguro"
+          b: "La Superintendencia Financiera"
+          c: "Posiblemente nadie: no hay seguro de depósitos ni vigilancia como la de un banco"
+        correct: c
+        explain: "La Superintendencia Financiera no vigila las plataformas de criptoactivos y Fogafín solo cubre depósitos en entidades inscritas."
+      - key: caida
+        text: "Compraste y a los dos meses vale la mitad. ¿Qué dice tu plan?"
+        options:
+          a: "Leer la condición de salida que escribí antes y seguirla"
+          b: "Poner más dinero para recuperarme más rápido"
+          c: "Pedir un préstamo mientras sube"
+        correct: a
+        explain: "Poner más cuando cae aumenta la pérdida posible y rompe tu límite. El plan se escribe antes, con calma, para no decidir con miedo."
+    instructions:
+      - "Compara al menos dos plataformas. Busca cuánto tiempo llevan operando, si han tenido robos o bloqueos y qué cobran por comprar, vender y retirar."
+      - "Escribe tú la dirección oficial en el navegador. No entres por anuncios, mensajes ni enlaces que te manden."
+      - "Usa una clave única y activa la verificación en dos pasos con una aplicación, no por mensaje de texto."
+      - "Antes de poner el monto completo, prueba con uno pequeño: deposita, compra, vende y retira a tu banco."
+      - "No uses préstamos, apalancamiento, futuros ni productos que prometan un rendimiento fijo."
+      - "Haz la compra tú mismo. Nadie de «soporte» necesita tus claves ni acceso a tu celular."
+      - "Guarda los comprobantes: monto en pesos, cantidad, precio y fecha. Los necesitas para tu declaración de renta."
+      - "Vuelve aquí y registra el monto y la cantidad que recibiste."
+
 data_labels:
   precio: "Último precio de cierre del ETF"
+  precio_cripto: "Último cierre diario de la criptomoneda"
+  historia_cripto: "Historia de la criptomoneda, en pesos"
   historia: "Historia del ETF, en pesos"
   trm: "TRM (pesos por dólar)"
   oferta: "La tasa que registraste de {entidad}"
@@ -210,6 +271,9 @@ reasons:
   etf_perdedoras: "De todos esos períodos de 5 años, {con_perdida}."
   etf_amplio: "Es un ETF amplio: reparte el dinero en vez de depender de una sola empresa o sector."
   etf_costo: "Su costo anual propio es de {costo_etf}. Ya viene descontado del precio."
+  cripto_practica: "Ya completaste la lección y la práctica simulada."
+  cripto_historia: "En los períodos de un año que ya pasaron hubo de todo: en el peor 5 % se perdió {peor} o más, y {con_perdida}. Nada de eso dice qué va a pasar ahora."
+  cripto_especulacion: "No aparece porque la app lo recomiende: lo elegiste tú para experimentar con una parte muy pequeña."
 
 checks:
   sin_diagnostico: "Todavía no tienes un diagnóstico financiero. Complétalo para saber si esto encaja contigo."
@@ -248,10 +312,25 @@ checks:
   etf_horizonte_ok: "Tu objetivo «{nombre}» es el {fecha}: hay tiempo para esperar si hay caídas."
   etf_horizonte_no: "Este producto es para 5 años o más y tu objetivo «{nombre}» es el {fecha}. Para ese plazo sirven mejor la liquidez y la renta fija."
   dolar_etf: "Sí te expone al dólar: tu saldo en pesos subirá y bajará con la tasa de cambio."
+  cripto_semaforo: "Las criptomonedas solo caben con el semáforo en verde: fondo de emergencia completo y sin deudas caras."
+  cripto_candado: "Está bloqueada hasta que termines la preparación. Falta: {falta}."
+  cripto_candado_ok: "Completaste la lección y la práctica simulada."
+  cripto_especulativo_ok: "Cabe en tu límite especulativo: {limite} de todo lo que tienes invertido o disponible."
+  cripto_especulativo_excede: "Con {monto} superarías tu límite especulativo ({limite}). Lo máximo coherente con tus límites es {maximo}."
+  cripto_activo_ok: "No supera tu límite por producto."
+  cripto_activo_excede: "Con {monto} superarías tu límite por producto ({limite}). Lo máximo coherente con tus límites es {maximo}."
+  cripto_usd_ok: "No supera tu límite en dólares."
+  cripto_usd_excede: "Ya tienes {actual} ligados al dólar. Con {monto} superarías tu límite en dólares ({limite}). Lo máximo coherente con tus límites es {maximo}."
+  cripto_perdida_ok: "Si perdieras todo lo que tienes en cripto, seguirías dentro de la pérdida que dijiste que puedes tolerar."
+  cripto_perdida_excede: "Si perdieras todo lo que tienes en cripto, pasarías la pérdida que dijiste que toleras ({limite} de todo lo invertido). Lo máximo coherente con tus límites es {maximo}."
+  cripto_sin_meta: "Este dinero no debe estar destinado a ninguna meta ni gasto."
+  dolar_cripto: "Te expone al dólar además del precio de la moneda: las dos cosas cambian tu saldo en pesos."
 
 notes:
   etf_supuestos: "Es lo que pasó de verdad en períodos de 5 años entre el {desde} y el {hasta}, en pesos y con dividendos: el peor 5 %, lo normal y el mejor 5 %. No es un pronóstico. Se restan los costos que escribiste, los impuestos estimados y la inflación de hoy."
   etf_faltan_costos: "Escribe en el paso 4 los costos que te cobraría {entidad}. Sin eso los números no estarían completos."
+  cripto_supuestos: "Es lo que pasó de verdad en períodos de un año entre el {desde} y el {hasta}, en pesos: el peor 5 %, lo normal y el mejor 5 %. No es un pronóstico, y esos años incluyen subidas que difícilmente se repiten. Se restan los costos que escribiste y la inflación de hoy, pero no los impuestos: dependen de tu caso."
+  cripto_faltan_costos: "Escribe en el paso 4 los costos que te cobraría {entidad}. Sin eso los números no estarían completos."
 
 safety:
   vigilada_si: "{entidad} aparece en la lista oficial de entidades vigiladas (revisado el {fecha})."
@@ -266,6 +345,9 @@ safety:
   etf_sin_seguro: "Un ETF no es un depósito: ni Fogafín ni la entidad te devuelven lo que baje de precio."
   etf_impuestos: "En Colombia debes declarar lo que tengas en el exterior y lo que ganes al vender. Usamos {ganancia_ocasional} como estimado para ventas después de 2 años. Confírmalo con un contador."
   etf_dividendos: "Estados Unidos suele retener {retencion} de los dividendos. Si algún día acumulas un monto alto, pregunta también por el impuesto de sucesiones de ese país."
+  cripto_sin_vigilancia: "La Superintendencia Financiera no vigila las plataformas de criptoactivos: si {entidad} falla, puede que nadie responda por tu dinero."
+  cripto_sin_seguro: "No hay seguro de depósitos: Fogafín no cubre criptomonedas."
+  cripto_impuestos: "Debes incluirlas en tu declaración de renta si estás obligado a declarar, y lo que ganes al vender puede pagar impuestos. Pregúntale a un contador cómo aplica en tu caso."
   sin_senales: "No encontramos señales de alerta en los datos que registraste."
 
 confirmations:
@@ -282,6 +364,12 @@ confirmations:
     sin_promesas: "Nadie me prometió ganancias altas y seguras, ni me presionó para decidir rápido, ni me ofreció ganar por traer personas"
     costos: "Identifiqué todos los costos: comisión, cambio de moneda, custodia, costo anual del ETF e impuestos"
     largo_plazo: "Este dinero no lo voy a necesitar en 5 años o más, y sé que puedo ver pérdidas grandes en el camino"
+  cripto:
+    dinero_perdible: "Puedo perder este dinero completo sin que cambie mi vida, y no lo necesito para ninguna meta"
+    sin_deuda: "No es dinero prestado ni voy a usar apalancamiento, futuros u otros derivados"
+    sin_promesas: "Nadie me prometió ganancias, ni me presionó, ni me ofreció ganar por traer personas"
+    claves: "Tengo verificación en dos pasos, una clave única y no le daré mis claves ni acceso a mi celular a nadie"
+    costos: "Identifiqué los costos: comprar, vender, retirar y cambiar pesos"
 
 fraud:
   no_vigilada: "La entidad no aparece en la lista oficial de vigiladas."
@@ -302,3 +390,6 @@ journal:
   etf:
     why: "Seguí la guía paso a paso. {razon}"
     expected: "Mantenerlo 5 años o más. En períodos así, lo normal fue {resultado} en pesos antes de costos e impuestos, y {con_perdida}. Puedo ver caídas de {caida_ref} o más en el camino."
+  cripto:
+    why: "Decidí experimentar con dinero que puedo perder completo. {razon}"
+    expected: "Puede subir mucho o perder casi todo. En períodos de un año, {con_perdida} y su mayor caída fue de {caida_pct}. No voy a poner más dinero si baja."

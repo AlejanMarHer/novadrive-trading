@@ -113,7 +113,7 @@ def test_cambio_de_nivel_exige_confirmacion(client):
     r = client.put(f"{API}/profile", json={"experience_level": "intermedio"})
     assert r.status_code == 400 and r.json()["detail"]["code"] == "level_change_needs_ack"
     r = client.put(f"{API}/profile", json={"experience_level": "intermedio", "acknowledge_level_change": True})
-    assert r.json()["experience_level"] == "intermedio"
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "level_locked"  # antes exige lección, práctica e historial
     assert client.put(f"{API}/profile", json={"emergency_months": 13}).status_code == 422
 
 

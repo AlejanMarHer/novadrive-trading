@@ -21,7 +21,9 @@ from app.models import ApiUsage, Asset, InvestorProfile, Job, JobRun, SourceHeal
 from app.providers import alphavantage
 from app.providers.official import PROVIDERS
 from app.quant.funds import HistoryError
-from app.services import alerts_service, backup_service, etf_service, market_service
+from app.quant.backtest import WINDOWS
+from app.quant.strategies import TIMEFRAMES, VERSION
+from app.services import alerts_service, backup_service, etf_service, lab_data, lab_service, market_service
 from app.services.telegram import TelegramError
 from app.services.usage_service import BudgetExhausted
 
@@ -55,6 +57,7 @@ def schedule(db: Session, settings: Settings, now: datetime) -> None:
         if kind == "reportes" or alphavantage.ready():
             for a in assets:
                 enqueue(db, kind, f"{kind}:{a.symbol}:{session}", {"asset_id": str(a.id)}, max_attempts=2)
+    _schedule_lab(db, now)
     for p in db.scalars(select(InvestorProfile)):
         local = now.astimezone(ZoneInfo(p.timezone))
         enqueue(db, "avisos", f"avisos:{p.user_id}:{local:%Y-%m-%dT%H}", {"user_id": str(p.user_id)})
@@ -66,6 +69,24 @@ def schedule(db: Session, settings: Settings, now: datetime) -> None:
         enqueue(db, "copia", f"copia:{year}-{week:02d}")
     enqueue(db, "limpieza", f"limpieza:{now:%Y-%m-%d}")
     db.commit()
+
+
+def _schedule_lab(db: Session, now: datetime) -> None:
+    """Laboratorio especulativo: solo si la persona lo activó. Primero las velas y después las señales."""
+    if not lab_data.enabled(db):
+        return
+    slot = f"{now:%Y-%m-%dT%H}:{now.minute // 15}"
+    if lab_data.quotes_due(db, now):
+        enqueue(db, "lab_cotizacion", f"lab_cotizacion:{now:%Y-%m-%dT%H}", max_attempts=1)
+    for symbol in lab_data.SYMBOLS:
+        for timeframe in TIMEFRAMES:
+            if lab_data.pending(db, symbol, timeframe, now):
+                enqueue(db, "lab_velas", f"lab_velas:{symbol}:{timeframe}:{slot}", {"symbol": symbol, "timeframe": timeframe}, max_attempts=1)
+            elif timeframe in WINDOWS:  # con la historia completa, las pruebas se repiten una vez al mes
+                enqueue(db, "lab_prueba", f"lab_prueba:{symbol}:{timeframe}:v{VERSION}:{now:%Y-%m}", {"symbol": symbol, "timeframe": timeframe}, max_attempts=2)
+        enqueue(db, "lab_senales", f"lab_senales:{symbol}:{slot}", {"symbol": symbol}, max_attempts=1)
+        if lab_data.evaluation_due(db, symbol, now.date()):
+            enqueue(db, "lab_historia", f"lab_historia:{symbol}:{now:%Y-%m-%d}", {"symbol": symbol}, max_attempts=2)
 
 
 def recover(db: Session, now: datetime) -> int:
@@ -117,6 +138,8 @@ def _handle(db: Session, job: Job, settings: Settings, now: datetime) -> str | N
             enqueue(db, "enviar", f"enviar:{alert_id}", {"alert_id": str(alert_id)})
         db.commit()
         return f"{sum(1 for i in ids if i)} aviso(s) nuevo(s)"
+    if job.kind.startswith("lab_"):
+        return _handle_lab(db, job, now)
     if job.kind == "enviar":
         return alerts_service.deliver(db, uuid.UUID(job.payload["alert_id"]), settings, now)
     if job.kind == "copia":
@@ -129,8 +152,30 @@ def _handle(db: Session, job: Job, settings: Settings, now: datetime) -> str | N
         db.execute(delete(Job).where(Job.finished_at < old))
         db.execute(delete(JobRun).where(JobRun.started_at < old))
         db.execute(delete(ApiUsage).where(ApiUsage.created_at < now - KEEP_USAGE))
+        lab_data.prune(db, now)
         db.commit()
         return None
+    raise RuntimeError("Tipo de tarea desconocido")
+
+
+def _handle_lab(db: Session, job: Job, now: datetime) -> str | None:
+    symbol, timeframe = job.payload.get("symbol"), job.payload.get("timeframe")
+    if job.kind == "lab_velas":
+        r = lab_data.sync(db, symbol, timeframe, now)
+        return f"{symbol} {timeframe}: {r['stored']} velas" + ("" if r["complete"] else " (sigue en la próxima pasada)")
+    if job.kind == "lab_senales":
+        return lab_service.tick(db, symbol, now)
+    if job.kind == "lab_prueba":
+        r = lab_service.run_backtests(db, symbol, timeframe, now)
+        return f"{symbol} {timeframe}: {r['strategies']} estrategia(s) probada(s)"
+    if job.kind == "lab_cotizacion":
+        r = lab_data.refresh_quotes(db)
+        return f"Diferencia máxima con Binance: {r['divergence']:.2%}"
+    if job.kind == "lab_historia":
+        try:
+            return f"{symbol}: historia hasta {lab_data.evaluate(db, symbol)['as_of']}"
+        except HistoryError as exc:
+            return f"{symbol}: {exc}"
     raise RuntimeError("Tipo de tarea desconocido")
 
 

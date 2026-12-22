@@ -72,12 +72,23 @@ Unos ETF nacieron antes que otros. Para que la comparación sea justa, los punto
 
 **Explícamelo simple** resume los números en palabras sencillas. Si activas la IA, ella solo redacta: los cálculos los hace la app, revisa cada cifra y te muestra los datos usados.
 
-## 9. Alertas y copias
+## 9. Laboratorio especulativo
+
+Está en **Explorar → Entrar al laboratorio**. Es un lugar aparte para aprender cómo se mueven Bitcoin y Ethereum **con dinero ficticio**. Viene apagado: lo activas tú.
+
+- **Mercado:** el precio, la gráfica y una lectura en palabras simples. Describe lo que ya pasó, no lo que viene.
+- **Señales:** reglas fijas que la app anota para ver si funcionan. No son recomendaciones. Una vez anotadas no se pueden cambiar, así que las que fallan también quedan.
+- **Práctica:** empiezas con $1.000.000 ficticio. Escribes por qué entrarías y cuándo saldrías, y al terminar anotas qué aprendiste.
+- **Pruebas:** qué habría pasado en años anteriores, comparado con comprar una vez y esperar y con un CDT. En la mayoría de las pruebas la estrategia perdió dinero, tuvo muy pocos casos para concluir algo o ganó menos que esperar.
+
+**La guía con dinero real está bloqueada** hasta que completes la lección «Criptoactivos y fraudes», practiques 30 días y termines 5 prácticas. Después pide semáforo verde, que el monto quepa en tu límite especulativo y 72 horas para pensarlo.
+
+## 10. Alertas y copias
 
 - **Alertas:** vencimientos, guías listas, revisiones del diario y riesgos. Con Telegram (opcional, pasos en Ajustes) llegan también al celular, sin montos.
 - **Copias:** una cifrada por semana. En Ajustes puedes hacer otra o descargar tus datos.
 
-## 10. Aprender
+## 11. Aprender
 
 En **Aprender** hay una ruta de 8 lecciones de unos 5 minutos, con ejemplos hechos con tus propios montos y preguntas para comprobar que quedó claro. También está el glosario (EA, CDT, GMF, Fogafín, ETF, inflación…). En toda la app, el símbolo **?** junto a una palabra abre su explicación.
 

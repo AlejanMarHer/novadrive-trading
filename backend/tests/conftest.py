@@ -127,6 +127,7 @@ def app_settings(database):
             "ALPHA_VANTAGE_API_KEY": "",
             "GEMINI_API_KEY": "",
             "SEC_EDGAR_USER_AGENT": "",
+            "COINGECKO_API_KEY": "",
         }
     )
     from app.core import config, db

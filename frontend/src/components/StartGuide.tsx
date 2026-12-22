@@ -4,12 +4,13 @@ import { useState } from "react";
 import { ApiError, post, useApi } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { Entity, Goal, Guide } from "@/lib/types";
-import { Button, ErrorBox, Field, MoneyInput, Select } from "./ui";
+import { Button, ErrorBox, Field, MoneyInput, Select, TextInput } from "./ui";
 
-/** Empieza la guía de 10 pasos para una oferta de CDT, un fondo o un ETF. */
-export function StartGuide({ offerId, fundId, assetId, amount: initial, onCancel }: { offerId?: string; fundId?: number; assetId?: string; amount: number | null; onCancel: () => void }) {
+/** Empieza la guía de 10 pasos para una oferta de CDT, un fondo, un ETF o una criptomoneda. */
+export function StartGuide({ offerId, fundId, assetId, cryptoId, amount: initial, onCancel }: { offerId?: string; fundId?: number; assetId?: string; cryptoId?: string; amount: number | null; onCancel: () => void }) {
   const router = useRouter();
-  const goals = useApi<Goal[]>("/goals");
+  const goals = useApi<Goal[]>(cryptoId ? null : "/goals");
+  const [platform, setPlatform] = useState("");
   const [amount, setAmount] = useState<number | null>(initial);
   const [goal, setGoal] = useState("");
   const [days, setDays] = useState(180);
@@ -23,11 +24,12 @@ export function StartGuide({ offerId, fundId, assetId, amount: initial, onCancel
     setError(null);
     try {
       const g = await post<Guide>("/guides", {
-        product_type: offerId ? "cdt" : assetId ? "etf" : "fondo_liquidez",
+        product_type: offerId ? "cdt" : assetId ? "etf" : cryptoId ? "cripto" : "fondo_liquidez",
         amount,
         offer_id: offerId ?? null,
         fund_id: fundId ?? null,
-        asset_id: assetId ?? null,
+        asset_id: assetId ?? cryptoId ?? null,
+        platform: platform.trim() || null,
         entity_id: broker || null,
         goal_id: goal || null,
         horizon_days: days,
@@ -44,7 +46,8 @@ export function StartGuide({ offerId, fundId, assetId, amount: initial, onCancel
       <Field label="¿Cuánto piensas invertir?">
         <MoneyInput value={amount} onChange={setAmount} />
       </Field>
-      <Field label={assetId ? "¿Para qué objetivo?" : "¿Para qué objetivo? (opcional)"} hint={assetId ? "Un ETF necesita un objetivo a 5 años o más." : "Así revisamos que el dinero vuelva a tiempo."}>
+      {cryptoId && <Field label="¿En qué plataforma lo harías?" hint="Escribe su nombre. La app no tiene convenio con ninguna ni puede verificarla."><TextInput value={platform} maxLength={80} onChange={(e) => setPlatform(e.target.value)} /></Field>}
+      {!cryptoId && <Field label={assetId ? "¿Para qué objetivo?" : "¿Para qué objetivo? (opcional)"} hint={assetId ? "Un ETF necesita un objetivo a 5 años o más." : "Así revisamos que el dinero vuelva a tiempo."}>
         <Select value={goal} onChange={(e) => setGoal(e.target.value)}>
           <option value="">Sin objetivo</option>
           {(goals.data ?? []).map((g) => (
@@ -53,7 +56,7 @@ export function StartGuide({ offerId, fundId, assetId, amount: initial, onCancel
             </option>
           ))}
         </Select>
-      </Field>
+      </Field>}
       {assetId && (
         <Field label="¿En qué entidad lo harías?" hint="Comisionistas de bolsa y bancos de la lista oficial. Puedes cambiarla después.">
           <Select value={broker} onChange={(e) => setBroker(e.target.value)}>
@@ -77,7 +80,7 @@ export function StartGuide({ offerId, fundId, assetId, amount: initial, onCancel
         </Field>
       )}
       <div className="flex flex-wrap gap-2 sm:col-span-2">
-        <Button onClick={start} disabled={busy || !amount || Boolean(assetId && !broker)}>
+        <Button onClick={start} disabled={busy || !amount || Boolean(assetId && !broker) || Boolean(cryptoId && platform.trim().length < 2)}>
           {busy ? "Preparando…" : "Empezar la guía"}
         </Button>
         <Button variant="secondary" onClick={onCancel}>

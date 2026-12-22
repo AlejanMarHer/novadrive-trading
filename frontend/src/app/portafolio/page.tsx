@@ -321,6 +321,17 @@ function Portfolio() {
         </Card>
       )}
 
+      {(summary.data?.speculative_plans ?? []).map((s) => (
+        <Card key={s.position_id} title={`«${s.name}» ha caído ${formatPct(Math.abs(s.change), 0)}`}>
+          <p className="text-sm text-slate-700">Antes de hacer algo, lee lo que escribiste con calma cuando empezaste:</p>
+          <dl className="mt-2 space-y-2 text-sm">
+            <div><dt className="font-medium">Por qué entraste</dt><dd className="text-slate-700">{s.why ?? "No quedó registrado en tu diario."}</dd></div>
+            <div><dt className="font-medium">Cuándo dijiste que saldrías</dt><dd className="whitespace-pre-line text-slate-700">{s.exit_condition ?? "No quedó registrado en tu diario."}</dd></div>
+          </dl>
+          <p className="mt-3 text-sm text-slate-600">Poner más dinero para recuperarte aumenta lo que puedes perder.</p>
+        </Card>
+      ))}
+
       <Card title="Inversiones registradas">
         {positions.loading && <Loading />}
         <ul className="space-y-3">

@@ -51,6 +51,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     # Reportes de empresas (opcional). La SEC pide un nombre y un contacto; lo escribe la persona en el servidor.
     sec_edgar_user_agent: str = ""
+    # CoinGecko (opcional): clave gratuita «Demo». Sin clave se usa el acceso público, con un cupo compartido por IP.
+    coingecko_api_key: str = ""
 
     @field_validator("environment")
     @classmethod

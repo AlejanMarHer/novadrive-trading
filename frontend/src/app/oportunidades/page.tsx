@@ -136,6 +136,11 @@ function List({ me }: { me: Me }) {
           })}
         </>
       )}
+      <Card title="Laboratorio especulativo">
+        <p className="mb-3"><Badge tone="rose">ALTO RIESGO – solo simulación</Badge></p>
+        <p className="text-sm text-slate-700">Un lugar aparte para aprender cómo se mueven Bitcoin y Ethereum, con dinero ficticio. No forma parte de tus oportunidades.</p>
+        <Link href="/laboratorio" className="mt-2 inline-flex min-h-11 items-center text-sm text-teal-800 underline">Entrar al laboratorio</Link>
+      </Card>
     </div>
   );
 }

@@ -64,4 +64,9 @@ Cabeceras de seguridad (CSP, `X-Frame-Options: DENY`, etc.) en `next.config.mjs`
   - «Explícamelo simple»: `explain_service` arma los datos, `ai/gemini.py` redacta y `ai/validator.py` descarta cualquier texto con cifras que no salgan del motor (ADR 0011).
   - Ruta de aprendizaje: `content/lessons.yaml` + `education/lessons.py`.
   - Tablas nuevas: `assets`, `price_history`, `evaluations`, `fundamentals`, `api_usage`, `ai_explanations`.
-- **Fase 4**: laboratorio especulativo con datos de Binance (solo lectura, API en Frankfurt), con tope de porcentaje confirmado por el usuario.
+- **Fase 4 (hecha)**:
+  - Datos con `providers/binance.py` (velas públicas, sin clave) y `providers/coingecko.py` (segunda fuente); `lab_data` sincroniza, comprueba y limpia (ADR 0012).
+  - Motor propio en `app/quant`: `indicators.py`, `strategies.py`, `backtest.py` (walk-forward) y `crypto.py` (historia en pesos para la guía).
+  - `lab_service` emite señales, sigue su resultado y corre las pruebas; `practice_service` lleva la práctica y los bloqueos; `lab_view` arma las pantallas. Decisiones en la ADR 0013.
+  - Tablas nuevas: `candles`, `market_quotes`, `signals`, `backtest_results`, `practice_positions`. En `signals` el rol de la app solo puede actualizar el resultado.
+  - Pantalla `/laboratorio`, a la que se llega desde Explorar.

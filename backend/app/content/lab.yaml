@@ -1,0 +1,93 @@
+# Textos del laboratorio especulativo. Todo es simulación y educación: nunca una recomendación de operar.
+# Si cambias algo aquí, sube `version`.
+version: 1
+
+title: "Laboratorio especulativo"
+label: "ALTO RIESGO – solo simulación"
+intro:
+  - "Aquí practicas con Bitcoin y Ethereum usando dinero ficticio. La app no compra ni vende nada."
+  - "Adivinar el precio de corto plazo es muy difícil, incluso para profesionales. Al probarlas con historia real, muchas estrategias conocidas pierden dinero después de costos. Aquí lo ves con números."
+  - "Las criptomonedas pueden perder casi todo su valor. No tienen seguro de depósitos y la Superintendencia Financiera no vigila las plataformas donde se negocian."
+accept: "Entiendo que es una simulación para aprender y que las señales no son recomendaciones"
+
+coins: {BTC: "Bitcoin", ETH: "Ethereum"}
+
+timeframes:
+  5m: {label: "5 minutos", note: "Movimientos muy ruidosos: casi todo es azar y los costos se comen la ganancia. No tiene prueba con historia larga."}
+  15m: {label: "15 minutos", note: "Muy ruidosa y con costos altos frente a lo que se mueve. No tiene prueba con historia larga."}
+  1h: {label: "1 hora", note: "Corto plazo. En nuestras pruebas los costos pesan mucho."}
+  4h: {label: "4 horas", note: "Movimientos de varios días."}
+  1d: {label: "1 día", note: "Movimientos de semanas o meses. Hay pocas señales, así que cuesta sacar conclusiones."}
+
+freshness:
+  casi_en_vivo: "Casi en vivo"
+  retrasada: "Con retraso"
+  desactualizada: "Desactualizada"
+  sin_datos: "Sin datos todavía"
+
+direction:
+  alcista: "Viene subiendo"
+  bajista: "Viene bajando"
+  lateral: "Sin dirección clara"
+
+reading:
+  tendencia_alcista: "El precio está por encima de sus promedios de 50 y 200 velas: la tendencia de fondo ha sido de subida."
+  tendencia_bajista: "El precio está por debajo de sus promedios de 50 y 200 velas: la tendencia de fondo ha sido de bajada."
+  tendencia_lateral: "Los promedios y los últimos picos no apuntan al mismo lado: no hay una dirección clara."
+  fuerza_fuerte: "El movimiento tiene fuerza (ADX {adx})."
+  fuerza_moderada: "El movimiento tiene fuerza media (ADX {adx})."
+  fuerza_debil: "El movimiento tiene poca fuerza (ADX {adx}): suelen aparecer señales falsas."
+  rsi_alto: "Subió muy rápido (RSI {rsi}). A veces sigue subiendo y a veces se devuelve."
+  rsi_bajo: "Bajó muy rápido (RSI {rsi}). Que esté «barato» no significa que vaya a subir."
+  rsi_normal: "El ritmo está en un punto normal (RSI {rsi})."
+  impulso_sube: "El impulso reciente mejora (MACD por encima de su señal)."
+  impulso_baja: "El impulso reciente empeora (MACD por debajo de su señal)."
+  volatilidad_alta: "Se está moviendo más de lo normal: cerca de {atr} en cada vela."
+  volatilidad_normal: "Se mueve como de costumbre: cerca de {atr} en cada vela."
+  volatilidad_baja: "Está más quieto de lo normal: cerca de {atr} en cada vela."
+  banda_arriba: "Se salió por arriba de su rango habitual (bandas de Bollinger)."
+  banda_abajo: "Se salió por abajo de su rango habitual (bandas de Bollinger)."
+  volumen_alto: "Se está negociando más que de costumbre."
+
+conclusion:
+  alcista: "Lectura a favor de la subida. Eso describe lo que ya pasó: no dice qué va a pasar."
+  bajista: "Lectura en contra. En este laboratorio, si viene bajando no se entra: no se apuesta a la baja ni se usa deuda."
+  lateral: "Sin una ventaja visible. No hacer nada también es una decisión, y suele ser la mejor."
+
+strategies:
+  tendencia:
+    name: "Seguir la tendencia"
+    text: "Entra cuando el promedio corto supera al largo y la subida de fondo tiene fuerza."
+    why: "El promedio rápido cruzó por encima del lento, el precio está sobre su promedio de 200 velas y la tendencia tiene fuerza."
+    risks: ["Si el mercado se queda sin dirección, estos cruces fallan una y otra vez.", "Llega tarde: cuando avisa, parte de la subida ya pasó."]
+  ruptura:
+    name: "Ruptura"
+    text: "Entra cuando el precio supera el máximo de las velas anteriores con más volumen."
+    why: "El cierre superó el máximo de las últimas {lookback} velas, con más volumen que el normal."
+    risks: ["Muchas rupturas son falsas: el precio pasa el máximo y se devuelve.", "Se entra en un precio alto, así que la salida queda lejos."]
+  retroceso:
+    name: "Retroceso"
+    text: "Entra cuando, dentro de una subida, el precio descansó y empieza a recuperarse."
+    why: "La tendencia de fondo es de subida, el precio descansó y su ritmo (RSI) volvió a superar {dip}."
+    risks: ["Lo que parece un descanso puede ser el comienzo de una caída.", "En caídas fuertes acumula varias pérdidas seguidas."]
+
+signal_risks:
+  sin_comprobar: "No pudimos comparar el precio con una segunda fuente en las últimas 24 horas."
+  general: "La mitad o más de las señales de este tipo suele terminar en pérdida."
+
+verdicts:
+  insuficiente: {label: "Muy pocos casos", text: "Hubo menos de 30 operaciones: no alcanza para concluir nada, aunque el resultado se vea bien."}
+  perdio: {label: "Perdió dinero", text: "Después de costos, siguiendo esta estrategia se habría perdido dinero."}
+  peor_que_mantener: {label: "Peor que comprar y esperar", text: "Ganó algo, pero menos que comprar una vez y quedarse quieto, incluso teniendo en cuenta que se movió menos."}
+  gano_menos_con_menos_susto: {label: "Ganó menos, con caídas menores", text: "Ganó menos que quedarse quieto, a cambio de movimientos más suaves."}
+  gano_mas: {label: "Ganó más en el pasado", text: "En estos años superó a quedarse quieto. Puede ser casualidad: hace falta verla funcionar hacia adelante."}
+  sin_prueba: {label: "Sin prueba con historia", text: "Cuando se emitió no había una prueba con historia para esta temporalidad."}
+
+backtest_note: "Cada tramo se probó con reglas escogidas solo con datos anteriores. Se cobran comisión y deslizamiento. Revisamos {pruebas} combinaciones: por puro azar, alguna puede verse bien. Un buen resultado en el pasado no asegura nada."
+
+locks:
+  leccion: "Completar la lección «Criptoactivos y fraudes»"
+  dias_practica: "Practicar en simulación durante {necesario} días"
+  practicas_terminadas: "Terminar {necesario} prácticas"
+  dias_senales: "Tener {necesario} días de historial de señales hacia adelante"
+  senales_terminadas: "Tener {necesario} señales terminadas"

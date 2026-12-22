@@ -32,3 +32,12 @@ Verificado el 2026-12-22 (ver enlaces en docs/proveedores.md). Los precios de lo
 | Gemini `gemini-3.5-flash-lite` (**opcional**) | Por uso: USD 0,30 por millón de tokens de entrada y USD 2,50 de salida. Una explicación gasta menos de un centavo de dólar |
 
 La IA viene **apagada**. Solo funciona si pones tu clave y aceptas en Ajustes. La app calcula el gasto **antes** de cada consulta y deja de usar la IA al llegar al tope mensual (USD 5, lo cambias en Ajustes → Parámetros). Aun así, pon también un límite de gasto en tu proyecto de Google: es la única barrera que no depende de esta app. Sin IA, la app usa explicaciones fijas.
+
+## Fase 4
+
+| Servicio | Costo |
+|---|---|
+| Binance, datos públicos | Gratis, sin cuenta ni clave |
+| CoinGecko | Gratis. Sin clave funciona con un límite bajo y compartido; la clave Demo gratuita (`COINGECKO_API_KEY`, opcional) da 100 consultas por minuto y 10.000 al mes. La app hace unas 12 al día |
+
+El laboratorio ocupa unos 11 MB de los 500 MB gratuitos de Supabase.

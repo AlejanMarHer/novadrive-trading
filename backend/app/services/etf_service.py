@@ -26,16 +26,18 @@ from app.services.diagnostic_service import latest_diagnostic
 
 EVALUATION_MAX_DAYS = 14
 MAX_ASSETS = 15
+LAB_KIND = "cripto"
 DEEP_FALL = -0.25  # desde esta caída histórica en pesos se rotula como riesgo alto
 SPLIT_JUMP = (0.7, 1.4)  # fuera de este rango, el cambio entre dos cierres se revisa como posible división de acciones
 
 
 def active_assets(db: Session) -> list[Asset]:
-    return list(db.scalars(select(Asset).where(Asset.active).order_by(Asset.kind.desc(), Asset.broad.desc(), Asset.symbol)))
+    """ETF y acciones. Las criptomonedas viven aparte, en el laboratorio."""
+    return list(db.scalars(select(Asset).where(Asset.active, Asset.kind != LAB_KIND).order_by(Asset.kind.desc(), Asset.broad.desc(), Asset.symbol)))
 
 
 def by_symbol(db: Session, symbol: str) -> Asset | None:
-    return db.scalars(select(Asset).where(Asset.symbol == symbol.upper(), Asset.active)).first()
+    return db.scalars(select(Asset).where(Asset.symbol == symbol.upper(), Asset.active, Asset.kind != LAB_KIND)).first()
 
 
 # ---------- Actualización ----------
@@ -54,6 +56,14 @@ def _call(db: Session, operation: str, credits: int, fn):
 def latest_price(db: Session, asset_id: uuid.UUID) -> PriceHistory | None:
     return db.scalars(
         select(PriceHistory).where(PriceHistory.asset_id == asset_id).order_by(PriceHistory.as_of.desc(), PriceHistory.series.desc()).limit(1)
+    ).first()
+
+
+def price_on(db: Session, asset_id: uuid.UUID, day: date) -> PriceHistory | None:
+    """El cierre más cercano a ese día, hasta una semana antes."""
+    return db.scalars(
+        select(PriceHistory).where(PriceHistory.asset_id == asset_id, PriceHistory.as_of <= day, PriceHistory.as_of > day - timedelta(days=7))
+        .order_by(PriceHistory.as_of.desc(), PriceHistory.series.desc()).limit(1)
     ).first()
 
 
@@ -159,8 +169,10 @@ def add_stock(db: Session, user_id, symbol: str) -> Asset:
     """Sigue una acción de Estados Unidos. Solo como información: las acciones no tienen guía para invertir."""
     symbol = symbol.strip().upper()
     known = db.scalars(select(Asset).where(Asset.symbol == symbol)).first()
+    if known is not None and known.kind == LAB_KIND:
+        raise ValueError(f"{symbol} es una criptomoneda: la encuentras en el laboratorio especulativo.")
     if known is None or not known.active:
-        if db.scalar(select(func.count()).select_from(Asset).where(Asset.active)) >= MAX_ASSETS:
+        if db.scalar(select(func.count()).select_from(Asset).where(Asset.active, Asset.kind != LAB_KIND)) >= MAX_ASSETS:
             raise ValueError(f"Puedes seguir máximo {MAX_ASSETS} símbolos. Quita una acción antes de agregar otra.")
     if known is None:
         company = edgar.find_company(symbol)
@@ -229,11 +241,11 @@ def tax_rates(params: dict) -> dict:
     }
 
 
-def scenarios(amount: float, m: dict, costs: Costs, tax: dict, inflation: float | None) -> list[dict]:
-    """Lo que habría pasado con ese monto en períodos de cinco años ya vividos: el peor 5 %, lo normal y el mejor 5 %."""
+def scenarios(amount: float, m: dict, costs: Costs, tax: dict, inflation: float | None, years: int = WINDOW_YEARS) -> list[dict]:
+    """Lo que habría pasado con ese monto en períodos ya vividos (de cinco años, salvo que se pida otro plazo): el peor 5 %, lo normal y el mejor 5 %."""
     out = []
     for key, name in (("pesimista", "pessimistic"), ("base", "base"), ("optimista", "optimistic")):
-        o = etf_outcome(amount, m[name], costs, m["dividend_yield"], tax["dividend"], tax["gains"], inflation)
+        o = etf_outcome(amount, m[name], costs, m["dividend_yield"], tax["dividend"], tax["gains"], inflation, years)
         out.append(
             {
                 "key": key, "inflation": inflation, "capital": int(amount), "gross_interest": int(round_cop(o.gross_gain)), "costs": int(round_cop(o.costs)),

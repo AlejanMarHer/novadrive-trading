@@ -186,6 +186,7 @@ export interface PortfolioSummary {
   volatile_share: number;
   maturities: { id: string; name: string; maturity_date: string; days: number }[];
   warnings: { code: string; entity?: string; amount?: number; excess?: number; name?: string; share?: number }[];
+  speculative_plans: { position_id: string; name: string; change: number; why: string | null; exit_condition: string | null }[];
   note: string;
 }
 
@@ -364,7 +365,7 @@ export interface AlertItem {
 
 export interface GuideSummary {
   id: string;
-  product_type: "cdt" | "fondo_liquidez" | "etf";
+  product_type: "cdt" | "fondo_liquidez" | "etf" | "cripto";
   title: string;
   amount: number;
   status: "en_curso" | "completada" | "cerrada";
@@ -519,3 +520,49 @@ export interface Usage {
   reports: { configured: boolean };
   ai: { spent_month_usd: number; monthly_cap_usd: number; calls_month: number; tokens_in: number; tokens_out: number; state: "lista" | "sin_clave" | "sin_permiso" | "sin_precio"; enabled: boolean; model: string };
 }
+
+// ---------- Laboratorio especulativo ----------
+export type Coin = "BTC" | "ETH";
+export type Frame = "5m" | "15m" | "1h" | "4h" | "1d";
+export interface LabLock { open: boolean; requirements: { key: string; done: boolean; text: string; have: number | null; need: number | null; link: string | null }[] }
+export interface LabCoin {
+  symbol: Coin; name: string; asset_id: string; status: "casi_en_vivo" | "retrasada" | "desactualizada" | "sin_datos"; status_label: string;
+  price: number | null; as_of: string | null; change_24h: number | null; source: string; source_url: string; loading: Frame[];
+  market: { check: "coincide" | "difiere" | "sin_comprobar"; source: string; source_url: string; as_of: string | null; market_cap_usd: number | null; rank: number | null; price_usd: number | null; divergence: number | null };
+  timeframes: { key: Frame; label: string; direction: string | null; direction_label: string }[];
+}
+export interface LabBalance { start: number; result: number; in_use: number; free: number }
+export interface LabOverview {
+  enabled: boolean; level: string; title: string; label: string; intro: string[]; accept: string; coins: LabCoin[];
+  locks: { crypto_guide: LabLock; intermediate: LabLock & { current: boolean } }; practice: LabBalance; trm: number | null;
+}
+export type Candle = [t: number, o: number, h: number, l: number, c: number, v: number];
+export interface LabChart {
+  symbol: Coin; timeframe: Frame; label: string; note: string; source: string; source_url: string; as_of: string | null; stale: boolean; candles: Candle[];
+  lines: Partial<Record<"ema20" | "ema50" | "ema200", (number | null)[]>>;
+  reading: { direction: string; adx: number; rsi: number; atr_pct: number; macd: number; macd_signal: number; ema20: number; ema50: number; ema200: number; sma20: number; band_low: number; band_high: number; volume_ratio: number | null;
+    support: { price: number; touches: number }[]; resistance: { price: number; touches: number }[]; text: { label: string; conclusion: string; lines: string[] } } | null;
+}
+export interface LabSignal {
+  id: string; symbol: Coin; timeframe: Frame; timeframe_label: string; strategy: string; strategy_name: string; emitted_at: string; price: number; zone_low: number; zone_high: number;
+  stop: number; first_target: number; target: number; reward_risk: number; risk_pct: number; valid_until: string; expires_at: string; active: boolean; why: string; risks: string[];
+  backtest: { label: string; text: string; trades: number | null }; status: "abierta" | "objetivo" | "salida" | "tiempo"; closed_at: string | null; exit_price: number | null; result: number | null;
+}
+export interface LabTradeStats { trades: number; win_rate: number | null; average_win: number | null; average_loss: number | null; expectancy: number | null; profit_factor: number | null }
+export interface LabSignals {
+  open: LabSignal[]; closed: LabSignal[];
+  history: { since: string | null; closed: number; needed: number; total: LabTradeStats; strategies: (LabTradeStats & { key: string; name: string; text: string; enough: boolean })[] };
+}
+interface Performance { total_return: number; cagr: number; volatility: number; sharpe: number | null; sortino: number | null; max_drawdown: number }
+export interface LabTest {
+  strategy: string; name: string; text: string; verdict: string; verdict_label: string; verdict_text: string; from: string; to: string; computed_at: string;
+  metrics: Performance & LabTradeStats & { exposure: number; worst_trade: number }; hold: Performance; folds: number; positive_folds: number;
+  cop: { strategy: number; hold: number; cdt: number | null; cdt_rate: number | null; cdt_as_of: string | null; years: number } | null; curve: [t: number, strategy: number, hold: number][]; costs: { commission: number; slippage: number };
+}
+export interface LabTests { symbol: Coin; note: string; source: string; source_url: string; timeframes: { key: Frame; label: string; note: string; train_days: number; test_days: number; items: LabTest[] }[] }
+export interface LabPractice {
+  id: string; symbol: Coin; opened_at: string; entry_price: number; stop: number; target: number | null; reason: string; status: "abierta" | "objetivo" | "salida" | "manual"; closed_at: string | null;
+  exit_price: number | null; result: number | null; result_cop: number | null; lesson: string | null; signal_id: string | null; amount: number; worst_cop: number;
+  now: { price: number; as_of: string; result: number; result_cop: number } | null;
+}
+export interface LabPractices { balance: LabBalance; items: LabPractice[] }
