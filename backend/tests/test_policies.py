@@ -4,6 +4,7 @@ import unicodedata
 from pathlib import Path
 
 from app.main import create_app
+from tests.conftest import all_routes
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -18,14 +19,14 @@ FORBIDDEN_ROUTE = re.compile(
 def test_no_hay_endpoints_de_ejecucion_financiera(monkeypatch):
     monkeypatch.setenv("ENVIRONMENT", "test")
     app = create_app()
-    offenders = []
-    for route in app.routes:
-        path = getattr(route, "path", "")
-        name = getattr(route, "name", "") or ""
+    offenders, checked = [], 0
+    for path, name, _ in all_routes(app):
+        checked += 1
         if path.startswith("/docs") or path.startswith("/openapi"):
             continue
         if FORBIDDEN_ROUTE.search(path) or FORBIDDEN_ROUTE.search(name):
             offenders.append(path)
+    assert checked > 70
     assert offenders == [], f"Rutas prohibidas: {offenders}"
 
 

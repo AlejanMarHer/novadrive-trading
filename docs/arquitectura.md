@@ -19,6 +19,7 @@
                               RLS activo en todas las tablas
                               anon/authenticated: sin ningún permiso
 
+ GitHub Actions, cada 6 horas: ¿responden la página, la API y las tareas? (/health/tasks)
  Tareas: Vercel Schedules → /internal/tick → cola en Postgres → datos.gov.co, Telegram, copias
 ```
 
@@ -52,9 +53,9 @@
 
 Next.js con App Router, todo del lado del cliente detrás de `AppShell`, que exige sesión con MFA. Páginas: Inicio («¿Qué hago hoy?»), Diagnóstico (asistente de 9 pasos con borrador local), Portafolio (posiciones y diario de decisiones), Renta fija (comparador, promedios, fondos, entidades, datos), Guía paso a paso, Alertas, Aprender (glosario) y Ajustes (perfil, límites, parámetros con fuente y fecha, seguridad, Telegram, fuentes, copias, estado del sistema). El aviso legal aparece en todas las páginas. Los términos técnicos tienen un «?» con la explicación del glosario.
 
-Cabeceras de seguridad (CSP, `X-Frame-Options: DENY`, etc.) en `next.config.mjs`. La CSP solo permite conectarse a la propia app, a la API y a Supabase.
+La política de contenido (CSP) se arma en cada visita en `src/middleware.ts`: solo corren los scripts con el código de esa visita y solo se permite hablar con la propia app, la API y Supabase (ADR 0015). Las demás cabeceras están en `next.config.mjs`. `src/lib/idle.ts` cierra la sesión por falta de uso.
 
-## Fases siguientes
+## Fases
 
 - **Fase 2 (hecha)**: conectores de datos.gov.co en `app/providers`, renta fija y señales de fraude en `app/quant`, guía de 10 pasos (`guide_service` + `content/guides.yaml`), alertas y Telegram, copias cifradas y tareas por `/api/v1/internal/tick` con la cola `job_queue` (ADR 0009).
 - **Fase 3 (hecha)**:
@@ -70,3 +71,9 @@ Cabeceras de seguridad (CSP, `X-Frame-Options: DENY`, etc.) en `next.config.mjs`
   - `lab_service` emite señales, sigue su resultado y corre las pruebas; `practice_service` lleva la práctica y los bloqueos; `lab_view` arma las pantallas. Decisiones en la ADR 0013.
   - Tablas nuevas: `candles`, `market_quotes`, `signals`, `backtest_results`, `practice_positions`. En `signals` el rol de la app solo puede actualizar el resultado.
   - Pantalla `/laboratorio`, a la que se llega desde Explorar.
+- **Fase 5 (hecha)**:
+  - `health_service` revisa tareas, fuentes, copias, espacio y Telegram; alimenta Ajustes, las alertas y `/health/tasks` (ADR 0014).
+  - `backup_service.rehearse` ensaya la restauración en tablas temporales; el resultado queda en `backup_files`.
+  - `core/safety.py`: cabeceras de la API, tamaño máximo de las peticiones y errores inesperados sin datos.
+  - `.github/workflows/vigilancia.yml`: vigilante externo y revisión semanal de librerías.
+  - Revisión completa en [seguridad.md](seguridad.md); reparación y restauración en [operacion.md](operacion.md).

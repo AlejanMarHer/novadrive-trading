@@ -4,9 +4,9 @@ import { AppShell } from "@/components/AppShell";
 import { Term } from "@/components/Term";
 import { Badge, Button, Card, ErrorBox, Field, Loading, Money, MoneyInput, Notice, PctInput, Select, TextArea, TextInput } from "@/components/ui";
 import { BackupsSection, ServicesSection, SourcesSection, SystemSection, TelegramSection } from "@/components/SystemSections";
+import { SecuritySection } from "@/components/SecuritySection";
 import { LockList } from "@/components/Lab";
 import { ApiError, put, useApi } from "@/lib/api";
-import { signOut } from "@/lib/auth";
 import { formatDate, formatPct, localToday } from "@/lib/format";
 import { PROFILE_LABELS, type LabOverview, type Limits, type Me, type Parameter, type Profile, type QuestionnaireResult, type SystemStatus } from "@/lib/types";
 
@@ -308,16 +308,7 @@ function Settings() {
       <ProfileSection me={me.data} reload={me.reload} />
       <LimitsSection />
       <ParametersSection />
-      <Card title="Seguridad">
-        <div className="space-y-2 text-sm text-slate-700">
-          <p>Sesión: {me.data.email}</p>
-          <p>Verificación en dos pasos: {me.data.mfa === "aal2" ? "activa en esta sesión" : "pendiente"}</p>
-          <p className="text-slate-500">
-            La app no pide ni guarda claves bancarias, de exchanges ni de trading. El token de Telegram se guarda solo en el servidor.
-          </p>
-          <Button variant="secondary" onClick={signOut}>Cerrar sesión</Button>
-        </div>
-      </Card>
+      <SecuritySection me={me.data} />
       <TelegramSection />
       <ServicesSection />
       <SourcesSection status={status.data} reload={status.reload} />

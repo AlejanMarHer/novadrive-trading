@@ -12,19 +12,29 @@ _PATTERNS = [
 ]
 
 
+def redact(text: str) -> str:
+    for p in _PATTERNS:
+        text = p.sub(lambda m: (m.group(1) if m.groups() else "") + "[oculto]", text)
+    return text
+
+
+class RedactFormatter(logging.Formatter):
+    """Oculta también lo que aparezca en el detalle de una excepción."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(super().format(record))
+
+
 class RedactFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
-        msg = record.getMessage()
-        for p in _PATTERNS:
-            msg = p.sub(lambda m: (m.group(1) if m.groups() else "") + "[oculto]", msg)
-        record.msg, record.args = msg, ()
+        record.msg, record.args = redact(record.getMessage()), ()
         return True
 
 
 def setup_logging() -> None:
     handler = logging.StreamHandler()
     handler.addFilter(RedactFilter())
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    handler.setFormatter(RedactFormatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(logging.INFO)

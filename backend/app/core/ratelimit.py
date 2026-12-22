@@ -9,6 +9,9 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 
+MAX_CLIENTS = 5000  # direcciones recordadas a la vez: evita que la memoria crezca sin fin
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     def __init__(self, app, per_minute: int):
         super().__init__(app)
@@ -25,7 +28,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS" or request.url.path == "/health":
             return await call_next(request)
         now = time.monotonic()
-        q = self.hits[self._client(request)]
+        client = self._client(request)
+        if client not in self.hits and len(self.hits) >= MAX_CLIENTS:
+            self.hits = defaultdict(deque, {k: v for k, v in self.hits.items() if v and now - v[-1] <= 60})
+        q = self.hits[client]
         while q and now - q[0] > 60:
             q.popleft()
         if len(q) >= self.per_minute:

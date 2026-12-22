@@ -84,26 +84,14 @@ Proyecto con *Root Directory* `frontend`, Node 22. Variables: `NEXT_PUBLIC_API_U
 2. Entra al frontend, inicia sesión y registra el TOTP.
 3. Completa el diagnóstico. En Ajustes, registra la tasa de referencia de CDT con su fuente y fecha.
 4. Con otra cuenta o sin MFA, la API responde 403.
-
-5. Ajustes → Estado del sistema: «Tareas automáticas: Funcionando». Ajustes → Fuentes: cada una con su fecha.
+5. Ajustes → Estado del sistema: todo en «Bien» u «Opcional». Ajustes → Fuentes: cada una con su fecha.
 6. Ajustes → Copias → *Hacer una copia ahora*: debe decir «Copia creada y comprobada».
+7. Ajustes → Copias → *Probar*: debe decir que la copia se cargó completa.
+8. `GET /health/tasks` de la API → `{"status":"ok"}`.
+9. GitHub → **Actions → Vigilancia → Run workflow**: debe terminar en verde.
 
-## Restaurar una copia
+## Después
 
-Solo sobre una base **vacía y recién migrada** (nunca encima de la actual; la herramienta se niega si ya hay datos):
+Vigilar, reparar, restaurar una copia y cambiar claves: [operacion.md](operacion.md). Seguridad y pasos que dependen de ti: [seguridad.md](seguridad.md).
 
-```bash
-cd backend && MIGRATIONS_DATABASE_URL='<base nueva>' alembic upgrade head
-```
-
-```bash
-cd backend && BACKUP_ENCRYPTION_KEY='<tu clave>' MIGRATIONS_DATABASE_URL='<base nueva>' python -m app.tools.restore_backup copia.iia
-```
-
-El archivo se descarga en Ajustes → Copias (o en Vercel → Storage). Después, apunta `DATABASE_URL` a la base nueva.
-
-## Operación
-
-- **Supabase pausado:** si no usas la app por una semana, reanuda el proyecto desde el panel.
-- **Nuevas migraciones:** aplícalas (paso 2) antes de hacer push del código que las necesita.
-- **Alternativa:** `render.yaml` describe cómo correr la API en Render si algún día se prefiere (ADR 0008).
+`render.yaml` describe cómo correr la API en Render si algún día se prefiere (ADR 0008).

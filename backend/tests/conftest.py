@@ -49,6 +49,28 @@ def make_token(email: str = ALLOWED, aal: str = "aal2", sub: str | None = None, 
     return jwt.encode(claims, key or _KEY, algorithm="ES256", headers={"kid": _KID})
 
 
+def all_routes(app) -> list[tuple[str, str, set[str]]]:
+    """(ruta, nombre, métodos) de TODA la API, incluidas las que no salen en la documentación.
+
+    FastAPI guarda cada grupo de rutas anidado: recorrer solo `app.routes` deja casi todas por fuera. Por eso se
+    comprueba que no falte ninguna de las que la propia app declara.
+    """
+    from app.main import API_PREFIX
+
+    def walk(routes, prefix=""):
+        for r in routes:
+            inner = getattr(r, "original_router", None)
+            if inner is not None:
+                yield from walk(inner.routes, API_PREFIX)
+            else:
+                yield prefix + getattr(r, "path", "") if not getattr(r, "path", "").startswith(API_PREFIX) else r.path, getattr(r, "name", "") or "", set(getattr(r, "methods", None) or ())
+
+    found = list(walk(app.routes))
+    missing = set(app.openapi()["paths"]) - {path for path, _, _ in found}
+    assert not missing, f"Rutas sin revisar: {missing}"
+    return found
+
+
 def _db_url(base: str, dbname: str, user: str | None = None, password: str | None = None) -> str:
     from sqlalchemy.engine import make_url
 

@@ -24,6 +24,7 @@ from app.quant.funds import HistoryError
 from app.quant.backtest import WINDOWS
 from app.quant.strategies import TIMEFRAMES, VERSION
 from app.services import alerts_service, backup_service, etf_service, lab_data, lab_service, market_service
+from app.services.health_service import WORKER_KEY
 from app.services.telegram import TelegramError
 from app.services.usage_service import BudgetExhausted
 
@@ -32,7 +33,6 @@ STUCK_AFTER = timedelta(minutes=10)
 KEEP_JOBS = timedelta(days=30)
 KEEP_USAGE = timedelta(days=400)
 TIME_BUDGET = 35.0  # segundos; la función se corta a los 60
-WORKER_KEY = "worker"
 
 
 def enqueue(db: Session, kind: str, dedupe_key: str, payload: dict | None = None, max_attempts: int = 3) -> bool:
@@ -67,6 +67,8 @@ def schedule(db: Session, settings: Settings, now: datetime) -> None:
     if settings.backup_encryption_key and backup_service.storage_ready():
         year, week, _ = now.isocalendar()
         enqueue(db, "copia", f"copia:{year}-{week:02d}")
+        if backup_service.latest(db):  # una vez al mes se comprueba que la última copia de verdad se puede restaurar
+            enqueue(db, "restauracion", f"restauracion:{now:%Y-%m}", max_attempts=2)
     enqueue(db, "limpieza", f"limpieza:{now:%Y-%m-%d}")
     db.commit()
 
@@ -147,6 +149,11 @@ def _handle(db: Session, job: Job, settings: Settings, now: datetime) -> str | N
         if row.status != "ok":
             raise RuntimeError(row.detail)
         return f"{row.size_bytes} bytes"
+    if job.kind == "restauracion":
+        row = backup_service.test_restore(db, settings, backup_service.latest(db))
+        if row.restore_status != "ok":
+            raise RuntimeError(row.restore_detail)
+        return row.restore_detail
     if job.kind == "limpieza":
         old = now - KEEP_JOBS
         db.execute(delete(Job).where(Job.finished_at < old))

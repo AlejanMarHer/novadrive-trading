@@ -9,6 +9,17 @@ export function supabaseConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
+/** ¿Supabase deja crear cuentas nuevas? `null` si no se pudo comprobar. */
+export async function signupsOpen(): Promise<boolean | null> {
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "" } });
+    const body = (await res.json()) as { disable_signup?: boolean };
+    return typeof body.disable_signup === "boolean" ? !body.disable_signup : null;
+  } catch {
+    return null;
+  }
+}
+
 export function getSupabase(): SupabaseClient {
   if (!client) {
     client = createClient(

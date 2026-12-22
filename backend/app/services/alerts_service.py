@@ -13,11 +13,11 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.core.config import Settings
+from app.core.config import Settings, get_settings
 from app.models import Alert, AlertDelivery, AlertPreferences, DecisionGuide, DecisionJournalEntry, InvestorProfile
 from app.quant.portfolio import DEPOSIT_TYPES
 from app.services import market_service as market
-from app.services import etf_service, telegram
+from app.services import etf_service, health_service, telegram
 from app.services.core import all_parameters, param_value
 from app.services.offers_service import active_positions, position_value, speculative_falls
 from app.services.today_service import pending_journal_review, today_view
@@ -122,6 +122,13 @@ def generate(db: Session, profile: InvestorProfile, now: datetime) -> list[uuid.
     for c in etf_service.alert_candidates(db, profile, preferences(db, uid), today):
         as_of = datetime(c["as_of"].year, c["as_of"].month, c["as_of"].day, 21, tzinfo=timezone.utc)  # cierre de la bolsa de Nueva York
         new.append(create_alert(db, uid, c["kind"], c["key"], c["title"], c["body"], link=c["link"], source=c["source"], data_as_of=as_of))
+    year, week, _ = now.isocalendar()
+    for c in health_service.review(db, get_settings(), now, today)["checks"]:
+        if c["status"] == "problema" and c["key"] != "tareas":  # si esto corre, las tareas ya volvieron
+            new.append(create_alert(
+                db, uid, "seguimiento", f"salud:{c['key']}:{year}-{week:02d}", f"La app necesita atención: {c['label'].lower()}", c["message"],
+                link="/configuracion#sistema", source="Revisión automática de la app", data_as_of=now,
+            ))
     db.commit()
     return [a for a in new if a]
 

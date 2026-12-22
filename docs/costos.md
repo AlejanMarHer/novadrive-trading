@@ -41,3 +41,11 @@ La IA viene **apagada**. Solo funciona si pones tu clave y aceptas en Ajustes. L
 | CoinGecko | Gratis. Sin clave funciona con un límite bajo y compartido; la clave Demo gratuita (`COINGECKO_API_KEY`, opcional) da 100 consultas por minuto y 10.000 al mes. La app hace unas 12 al día |
 
 El laboratorio ocupa unos 11 MB de los 500 MB gratuitos de Supabase.
+
+## Fase 5
+
+USD 0. El vigilante de GitHub usa unos pocos minutos al mes: es gratis en un repositorio público, y en uno privado cabe en el cupo gratuito de tu cuenta.
+
+## Resumen
+
+La app completa funciona con **USD 0 al mes**. Lo único que puede costar es la IA, que viene apagada y tiene tope, y los planes pagos que tú decidas contratar.

@@ -258,6 +258,11 @@ export interface SystemStatus {
   server_time: string;
 }
 
+export interface Health {
+  status: "ok" | "aviso" | "problema";
+  checks: { key: string; label: string; status: "ok" | "opcional" | "aviso" | "problema"; message: string; link: string | null }[];
+}
+
 export interface Entity {
   known: boolean;
   id?: string;

@@ -26,16 +26,18 @@ def get_engine() -> Engine:
     settings = get_settings()
     # El pooler de Supabase en modo transacción no admite sentencias preparadas.
     connect_args = {"prepare_threshold": None}
+    # `hide_parameters`: si una consulta falla, el error no arrastra los montos ni los textos de la persona a los registros.
     if os.environ.get("VERCEL"):
         # En funciones serverless cada instancia vive poco: el pooler de Supabase hace el trabajo
         # y la app no mantiene conexiones abiertas entre peticiones.
-        return create_engine(normalize_url(settings.database_url), poolclass=NullPool, connect_args=connect_args)
+        return create_engine(normalize_url(settings.database_url), poolclass=NullPool, connect_args=connect_args, hide_parameters=True)
     return create_engine(
         normalize_url(settings.database_url),
         pool_pre_ping=True,
         pool_size=5,
         max_overflow=2,
         connect_args=connect_args,
+        hide_parameters=True,
     )
 
 

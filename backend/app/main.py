@@ -6,19 +6,25 @@ Una prueba automática recorre todas las rutas y falla si encuentra alguna.
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
 
 from app.api import (
     routes_alerts, routes_finance, routes_guides, routes_internal, routes_lab, routes_market, routes_opportunities, routes_portfolio, routes_system, routes_user,
 )
 from app.core.config import get_settings
+from app.core.db import get_db
 from app.core.logging import setup_logging
 from app.core.ratelimit import RateLimitMiddleware
+from app.core.safety import SafetyMiddleware
 from app.core.security import get_current_user
 from app.providers.base import ProviderError
+from app.services import health_service
 from app.services.guide_service import GuideError
 from app.services.practice_service import LabError
 
@@ -36,12 +42,13 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Investment Intelligence AI",
-        version="0.4.0",
+        version="0.5.0",
         description="API privada de apoyo a decisiones de inversión. No ejecuta operaciones financieras.",
         docs_url="/docs" if settings.environment != "production" else None,
         redoc_url=None,
         openapi_url="/openapi.json" if settings.environment != "production" else None,
     )
+    app.add_middleware(SafetyMiddleware)  # la más interna: hasta los errores salen con las cabeceras de CORS
     app.add_middleware(RateLimitMiddleware, per_minute=settings.rate_limit_per_minute)
     app.add_middleware(
         CORSMiddleware,
@@ -56,6 +63,16 @@ def create_app() -> FastAPI:
     def health():
         """Sin autenticación y sin datos: solo indica que el proceso está vivo (para el monitoreo)."""
         return {"status": "ok"}
+
+    @app.get("/health/tasks", tags=["sistema"])
+    def health_tasks(response: Response, db: Session = Depends(get_db)):
+        """Para el vigilante externo: ¿responde la base y corrieron las tareas hace poco? No muestra ningún otro dato."""
+        try:
+            ok = health_service.heartbeat_ok(db, datetime.now(timezone.utc))[0]
+        except SQLAlchemyError:
+            ok = False
+        response.status_code = 200 if ok else 503
+        return {"status": "ok" if ok else "atrasado"}
 
     for module in (routes_user, routes_finance, routes_portfolio, routes_market, routes_opportunities, routes_guides, routes_lab, routes_alerts, routes_system):
         # Toda ruta bajo /api/v1 exige sesión válida, allowlist y MFA (incluso el contenido educativo).

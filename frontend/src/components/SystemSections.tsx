@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api, ApiError, download, post, put, useApi } from "@/lib/api";
 import { formatDate, formatDateTime, formatUSD, localToday } from "@/lib/format";
-import type { SystemStatus, Usage } from "@/lib/types";
+import type { Health, SystemStatus, Usage } from "@/lib/types";
 import { SourceBadge } from "./market";
 import { Badge, Button, Card, ErrorBox, Loading, Notice } from "./ui";
 
@@ -153,14 +153,17 @@ export function SourcesSection({ status, reload }: { status: SystemStatus | null
   );
 }
 
-interface Backup { id: string; status: "ok" | "error"; detail: string | null; size_bytes: number | null; rows: number; created_at: string }
+interface Backup {
+  id: string; status: "ok" | "error"; detail: string | null; size_bytes: number | null; rows: number; created_at: string;
+  restore: { status: "ok" | "error"; detail: string; tested_at: string } | null;
+}
 
 export function BackupsSection({ configured }: { configured: boolean }) {
   const list = useApi<Backup[]>("/backups");
   const a = useAction();
   return (
     <Card title="Copias de seguridad" id="copias">
-      <p className="text-sm text-slate-600">Cada semana se guarda una copia cifrada fuera de la base de datos. También puedes descargar tus datos cuando quieras.</p>
+      <p className="text-sm text-slate-600">Cada semana se guarda una copia cifrada fuera de la base de datos. Una vez al mes la app comprueba que la última se puede restaurar completa, sin tocar tus datos.</p>
       {!configured && <div className="mt-3"><Notice tone="amber">Las copias automáticas aún no están configuradas en el servidor.</Notice></div>}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="secondary" disabled={!!a.busy || !configured} onClick={() => a.run("create", async () => { try { await post("/backups", {}); return "Copia creada y comprobada."; } finally { list.reload(); } })}>{a.busy === "create" ? "Creando…" : "Hacer una copia ahora"}</Button>
@@ -170,8 +173,14 @@ export function BackupsSection({ configured }: { configured: boolean }) {
       <ul className="mt-2 divide-y divide-slate-100">
         {(list.data ?? []).slice(0, 8).map((b) => (
           <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-            <span>{formatDateTime(b.created_at)} {b.status === "ok" ? <span className="text-slate-500">· {b.rows} registros</span> : <span className="text-rose-800">· {b.detail}</span>}</span>
-            {b.status === "ok" ? <Button variant="ghost" onClick={() => a.run(b.id, async () => { await download(`/backups/${b.id}/file`, `copia-${b.created_at.slice(0, 10)}.iia`); return "Copia cifrada descargada."; })}>Descargar</Button> : <Badge tone="rose">Falló</Badge>}
+            <span className="min-w-0">{formatDateTime(b.created_at)} {b.status === "ok" ? <span className="text-slate-500">· {b.rows} registros</span> : <span className="text-rose-800">· {b.detail}</span>}
+              {b.restore && <span className={`block text-xs ${b.restore.status === "ok" ? "text-emerald-800" : "text-rose-800"}`}>{b.restore.status === "ok" ? "Probada" : "La prueba falló"} el {formatDateTime(b.restore.tested_at)}: {b.restore.detail}</span>}
+            </span>
+            {b.status === "ok" ? <span className="-ml-4 flex sm:ml-0"><Button variant="ghost" disabled={!!a.busy} onClick={() => a.run(`t${b.id}`, async () => {
+              const r = await post<Backup>(`/backups/${b.id}/test`, {});
+              list.reload();
+              return r.restore?.status === "ok" ? `La copia se abrió y se cargó completa: ${r.restore.detail}. Tus datos no se tocaron.` : `La prueba falló: ${r.restore?.detail}. Haz una copia nueva.`;
+            })}>{a.busy === `t${b.id}` ? "Probando…" : "Probar"}</Button><Button variant="ghost" disabled={!!a.busy} onClick={() => a.run(b.id, async () => { await download(`/backups/${b.id}/file`, `copia-${b.created_at.slice(0, 10)}.iia`); return "Copia cifrada descargada."; })}>Descargar</Button></span> : <Badge tone="rose">Falló</Badge>}
           </li>
         ))}
       </ul>
@@ -179,22 +188,34 @@ export function BackupsSection({ configured }: { configured: boolean }) {
   );
 }
 
-const JOB: Record<string, string> = { fuente: "Actualizar fuente", avisos: "Revisar avisos", resumen: "Resumen diario", enviar: "Enviar por Telegram", copia: "Copia de seguridad", limpieza: "Limpieza", precio: "Precio de cierre", evaluacion: "Historia de ETF y acciones", reportes: "Reportes de empresas" };
+const JOB: Record<string, string> = { fuente: "Actualizar fuente", avisos: "Revisar avisos", resumen: "Resumen diario", enviar: "Enviar por Telegram", copia: "Copia de seguridad", limpieza: "Limpieza", precio: "Precio de cierre", evaluacion: "Historia de ETF y acciones", reportes: "Reportes de empresas", restauracion: "Prueba de restauración", lab_velas: "Precios del laboratorio", lab_historia: "Historia del laboratorio", lab_senales: "Señales del laboratorio", lab_prueba: "Prueba con historia", lab_cotizacion: "Segunda fuente de precios" }
+const HEALTH = { ok: { tone: "green", label: "Bien" }, opcional: { tone: "slate", label: "Opcional" }, aviso: { tone: "amber", label: "Revisar" }, problema: { tone: "rose", label: "Problema" } } as const;
 interface Run { id: number; kind: string; status: string; detail: string | null; started_at: string }
 
 export function SystemSection({ status, error, reload }: { status: SystemStatus | null; error: ApiError | null; reload: () => void }) {
   const [open, setOpen] = useState(false);
   const runs = useApi<Run[]>(open ? "/job-runs" : null);
+  const health = useApi<Health>("/system/health");
   return (
     <Card title="Estado del sistema" id="sistema">
+      {!health.data ? (health.error ? <ErrorBox error={health.error} onRetry={health.reload} /> : <Loading />) : (
+        <>
+          <p className="text-sm text-slate-600">{{ ok: "Todo funciona.", aviso: "Funciona, con algo por revisar.", problema: "Algo dejó de funcionar. Mira qué hacer:" }[health.data.status]}</p>
+          <ul className="mt-2 divide-y divide-slate-100 text-sm">
+            {health.data.checks.map((c) => (
+              <li key={c.key} className="py-2.5">
+                <div className="flex items-center justify-between gap-2"><span className="font-medium">{c.label}</span><Badge tone={HEALTH[c.status].tone}>{HEALTH[c.status].label}</Badge></div>
+                <p className="mt-0.5 text-slate-600">{c.message} {c.link && c.status !== "ok" && <a href={c.link} className="text-teal-800 underline">Ver</a>}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {!status ? <ErrorBox error={error} onRetry={reload} /> : (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-          <dt className="text-slate-500">Base de datos</dt><dd>Funcionando</dd>
-          <dt className="text-slate-500">Tareas automáticas</dt>
-          <dd>{status.worker.ok ? "Funcionando" : "Sin señal reciente"} <span className="text-slate-500">({formatDateTime(status.worker.last_run_at)})</span></dd>
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-slate-100 pt-3 text-sm">
+          <dt className="text-slate-500">Última tarea</dt><dd>{formatDateTime(status.worker.last_run_at)}</dd>
           {status.worker.last_error && <><dt className="text-slate-500">Último problema</dt><dd>{status.worker.last_error}</dd></>}
           <dt className="text-slate-500">Parámetros pendientes</dt><dd>{status.parameters_pending.length}</dd>
-          <dt className="text-slate-500">Fase</dt><dd>{status.phase}</dd>
         </dl>
       )}
       <Button variant="ghost" className="-ml-4 mt-2" onClick={() => setOpen(!open)}>{open ? "Ocultar historial" : "Ver últimas tareas"}</Button>

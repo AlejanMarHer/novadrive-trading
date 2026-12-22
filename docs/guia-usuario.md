@@ -1,10 +1,14 @@
 # Guía para empezar (sin saber de finanzas)
 
+**Tu primera semana, en cinco pasos:** haz el diagnóstico (sección 2) → confirma tus límites (4) → registra lo que ya tienes (5) → completa las dos primeras lecciones (11) → mira cada tanto «¿Qué hago hoy?» (3). No hace falta invertir nada para sacarle provecho.
+
 Esta app te ayuda a ordenar tu dinero antes de invertir y a entender cada paso. No compra ni vende nada: las decisiones y las operaciones las haces tú, con tu banco o tu comisionista.
 
 ## 1. Entrar
 
 Entras con tu correo, tu contraseña y un código de 6 dígitos de una app de autenticación (Google Authenticator, Authy, 1Password…). La primera vez la app te muestra un código QR para registrarla. Si pierdes el celular: en Supabase → SQL Editor borra tu factor con `DELETE FROM auth.mfa_factors WHERE user_id = '<tu id de usuario>';` y vuelve a registrarlo al entrar.
+
+Si pasas 8 horas sin usar la app, la sesión se cierra sola en ese dispositivo. En **Ajustes → Seguridad** puedes cambiar ese tiempo, cerrar la sesión en todos los dispositivos y ver tu actividad reciente.
 
 ## 2. Hacer tu diagnóstico (unos 10 minutos)
 
@@ -86,11 +90,20 @@ Está en **Explorar → Entrar al laboratorio**. Es un lugar aparte para aprende
 ## 10. Alertas y copias
 
 - **Alertas:** vencimientos, guías listas, revisiones del diario y riesgos. Con Telegram (opcional, pasos en Ajustes) llegan también al celular, sin montos.
-- **Copias:** una cifrada por semana. En Ajustes puedes hacer otra o descargar tus datos.
+- **Copias:** una cifrada por semana. Cada mes la app comprueba que la última se puede restaurar completa. En Ajustes puedes hacer otra, probarla o descargar tus datos.
+- **¿Está todo funcionando?** Mira **Ajustes → Estado del sistema**. Cada línea dice «Bien», «Revisar» o «Problema», y qué hacer. Si algo deja de funcionar, te llega una alerta. Más ayuda en [Si algo falla](operacion.md).
 
 ## 11. Aprender
 
 En **Aprender** hay una ruta de 8 lecciones de unos 5 minutos, con ejemplos hechos con tus propios montos y preguntas para comprobar que quedó claro. También está el glosario (EA, CDT, GMF, Fogafín, ETF, inflación…). En toda la app, el símbolo **?** junto a una palabra abre su explicación.
+
+## Preguntas frecuentes
+
+- **¿Por qué me dice que no invierta todavía?** Porque primero conviene tener el fondo de emergencia o pagar una deuda cara. No es un castigo: suele ser lo que más te rinde hoy.
+- **¿Por qué un dato aparece «desactualizado»?** La fuente no ha publicado uno nuevo o no respondió. La app muestra el último con su fecha y no lo disfraza de actual.
+- **¿Puedo confiar en los impuestos que calcula?** Son estimados. Los marcados «pendiente de verificar» confírmalos con un contador.
+- **¿Qué pasa si dejo de usar la app varias semanas?** Supabase puede pausar la base gratuita. Entra a su panel y pulsa *Restore*: no se pierde nada.
+- **¿Alguien más puede ver mis datos?** Nadie puede entrar sin tu correo, tu contraseña y tu código. Las cuentas de Vercel y Supabase son tuyas: protégelas igual.
 
 ## Lo que la app nunca hará
 

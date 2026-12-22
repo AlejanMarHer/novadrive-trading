@@ -124,7 +124,7 @@ def test_tick_actualiza_fuentes_y_no_repite(client, fuentes, database):
     p = next(p for p in client.get(f"{API}/parameters").json() if p["key"] == "cdt_reference_rate_ea")
     assert p["status"] == "automatico" and 0.05 < p["value"]["v"] < 0.25 and p["source_url"].startswith("https://")
     system = client.get(f"{API}/system/status").json()
-    assert system["worker"]["ok"] is True and system["phase"] == 3
+    assert system["worker"]["ok"] is True and system["phase"] == 5
 
 
 def test_no_pisa_una_tasa_verificada_a_mano(client, fuentes):

@@ -121,6 +121,12 @@ function Home() {
                 </li>
               ))}
             </ul>
+            {!status.data.worker.ok && status.data.worker.last_run_at && (
+              <Notice tone="amber">
+                Las tareas automáticas llevan más de 2 horas sin correr: los datos pueden estar atrasados.{" "}
+                <Link href="/configuracion#sistema" className="underline">Ver qué pasa</Link>
+              </Notice>
+            )}
             {status.data.parameters_pending.length > 0 && (
               <Notice tone="amber">
                 Hay {status.data.parameters_pending.length} parámetro(s) sin verificar o sin valor (tasas, tarifas).{" "}

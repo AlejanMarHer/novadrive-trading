@@ -1,7 +1,7 @@
 """Perfil, cuestionario de riesgo, límites, parámetros, glosario, "¿Qué hago hoy?" y estado del sistema."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, text
@@ -28,7 +28,7 @@ from app.schemas import (
 from app.services.backup_service import storage_ready
 from app.services.core import all_parameters, audit, param_value
 from app.services.diagnostic_service import latest_questionnaire, profile_context
-from app.services.jobs import WORKER_KEY
+from app.services.health_service import WORKER_KEY, heartbeat_ok
 from app.services.market_service import sources_view
 from app.services.practice_service import locks, missing
 from app.services.today_service import today_view
@@ -225,15 +225,14 @@ def system_status(profile: InvestorProfile = Depends(current_profile), db: Sessi
     today = user_today(profile)
     settings = get_settings()
     worker = db.get(SourceHealth, WORKER_KEY)
-    beat = worker.last_success_at if worker else None
+    ok, beat = heartbeat_ok(db, datetime.now(timezone.utc))
     return {
         "database": "ok",
-        "phase": 3,
+        "phase": 5,
         "external_sources": sources_view(db, today),
         "worker": {
             "last_run_at": beat,
-            # Se ejecuta cada 30 minutos: con más de 2 horas sin señal, algo pasa.
-            "ok": bool(beat and datetime.now(timezone.utc) - beat < timedelta(hours=2)),
+            "ok": ok,
             "last_error": worker.last_error if worker else None,
         },
         "telegram_configured": settings.telegram_ready,

@@ -14,7 +14,7 @@ import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import insert, select, text
+from sqlalchemy import MetaData, insert, select, text
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -47,7 +47,11 @@ def _plain(v):
 
 
 def snapshot(db: Session) -> dict:
+    db.commit()
+    # Una sola foto: aunque algo cambie mientras se lee, todas las tablas quedan en el mismo instante.
+    db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
     data = {t.name: [{k: _plain(v) for k, v in row._mapping.items()} for row in db.execute(select(t))] for t in tables()}
+    db.commit()
     return {"format": 1, "created_at": datetime.now(timezone.utc).isoformat(), "tables": data}
 
 
@@ -95,11 +99,48 @@ def restore(db: Session, data: dict) -> dict[str, int]:
             natural = SEEDED[t.name]
             db.execute(t.delete().where(t.c[natural].in_([r[natural] for r in rows])))
         if rows:
-            db.execute(insert(t), [{k: _typed(t.c[k], v) for k, v in r.items() if k in t.c} for r in rows])
+            db.execute(insert(t), _values(t, rows))
             if "id" in t.c and t.c.id.type.python_type is int:  # la numeración sigue después del último registro
                 db.execute(text(f"SELECT setval(pg_get_serial_sequence('{t.name}', 'id'), (SELECT max(id) FROM {t.name}))"))
         counts[t.name] = len(rows)
     db.commit()
+    return counts
+
+
+def _values(t, rows: list[dict]) -> list[dict]:
+    return [{k: _typed(t.c[k], v) for k, v in r.items() if k in t.c} for r in rows]
+
+
+def rehearse(db: Session, data: dict) -> dict[str, int]:
+    """Ensayo de restauración: carga la copia en tablas temporales con las mismas reglas que las reales y compara todo.
+
+    No toca ninguna tabla de la app. Las tablas temporales solo existen dentro de esta transacción, que siempre se deshace.
+    """
+    if data.get("format") != 1:
+        raise BackupError("Formato de copia desconocido")
+    temp, counts = MetaData(), {}
+    db.commit()
+    try:
+        for t in tables():
+            rows = data["tables"].get(t.name, [])
+            name = f"ensayo_{t.name}"
+            db.execute(text(f'CREATE TEMP TABLE "{name}" (LIKE public."{t.name}" INCLUDING DEFAULTS INCLUDING CONSTRAINTS INCLUDING INDEXES) ON COMMIT DROP'))
+            copy = t.to_metadata(temp, schema="pg_temp", name=name)
+            if rows:
+                db.execute(insert(copy), _values(copy, rows))
+            back = [{k: _plain(v) for k, v in row._mapping.items()} for row in db.execute(select(copy))]
+            same = lambda items: sorted(json.dumps({k: r[k] for k in r if k in rows[0]}, sort_keys=True) for r in items)  # noqa: E731, B023
+            known = [{k: v for k, v in r.items() if k in t.c} for r in rows]
+            if len(back) != len(rows) or (rows and same(back) != same(known)):
+                raise BackupError(f"La tabla {t.name} no quedó igual a la copia")
+            for column in t.c:
+                for fk in column.foreign_keys:  # las tablas temporales no comprueban las relaciones: se revisan aquí
+                    parent = {r[fk.column.name] for r in data["tables"].get(fk.column.table.name, [])}
+                    if any(r.get(column.name) is not None and r[column.name] not in parent for r in rows):
+                        raise BackupError(f"Hay registros de {t.name} que apuntan a otros que no están en la copia")
+            counts[t.name] = len(rows)
+    finally:
+        db.rollback()
     return counts
 
 
@@ -138,7 +179,6 @@ def store_get(pathname: str) -> bytes:
 def run(db: Session, settings: Settings) -> BackupFile:
     """Crea una copia, la sube y comprueba que lo guardado se puede leer y descifrar."""
     row = BackupFile(status="error", row_counts={})
-    db.add(row)
     try:
         if not settings.backup_encryption_key:
             raise BackupError("Falta BACKUP_ENCRYPTION_KEY")
@@ -156,6 +196,36 @@ def run(db: Session, settings: Settings) -> BackupFile:
         row.detail = str(exc)
     except Exception as exc:  # errores del almacén: se guarda el tipo, no el mensaje (podría traer una URL firmada)
         row.detail = f"El almacén falló ({type(exc).__name__})"
+    db.add(row)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
+def latest(db: Session) -> BackupFile | None:
+    return db.scalars(select(BackupFile).where(BackupFile.status == "ok").order_by(BackupFile.created_at.desc()).limit(1)).first()
+
+
+def test_restore(db: Session, settings: Settings, row: BackupFile) -> BackupFile:
+    """Trae la copia del almacén, comprueba que no cambió, la abre y ensaya la restauración completa."""
+    backup_id, pathname, sha256 = row.id, row.pathname, row.sha256
+    status, step = "error", "El almacén falló"
+    try:
+        if not settings.backup_encryption_key:
+            raise BackupError("Falta BACKUP_ENCRYPTION_KEY")
+        body = store_get(pathname)
+        if hashlib.sha256(body).hexdigest() != sha256:
+            raise BackupError("El archivo guardado cambió desde que se creó")
+        step = "La copia no se pudo cargar"
+        counts = rehearse(db, decrypt(body, settings))
+        status, detail = "ok", f"{sum(counts.values())} registros de {len(counts)} tablas"
+    except BackupError as exc:
+        detail = str(exc)
+    except Exception as exc:  # solo el tipo: el mensaje podría traer datos o una URL firmada
+        detail = f"{step} ({type(exc).__name__})"
+    db.rollback()
+    row = db.get(BackupFile, backup_id)
+    row.restore_status, row.restore_detail, row.restore_tested_at = status, detail, datetime.now(timezone.utc)
     db.commit()
     db.refresh(row)
     return row

@@ -99,6 +99,10 @@ class Settings(BaseSettings):
                 out.append("En producción REQUIRE_MFA debe ser true")
             if "localhost" in self.frontend_origin:
                 out.append("En producción FRONTEND_ORIGIN no puede ser localhost")
+            if not all(o.strip().startswith("https://") for o in self.frontend_origin.split(",") if o.strip()):
+                out.append("En producción FRONTEND_ORIGIN debe empezar por https://")
+            if self.cron_secret and len(self.cron_secret) < 16:
+                out.append("CRON_SECRET es demasiado corto: usa un valor aleatorio largo")
         return out
 
 
