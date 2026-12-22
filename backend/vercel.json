@@ -3,9 +3,12 @@
   "regions": ["arn1"],
   "functions": {
     "api/index.py": {
-      "maxDuration": 30,
+      "maxDuration": 60,
       "excludeFiles": "{tests/**,alembic/**,.pytest_cache/**,**/__pycache__/**}"
     }
+  },
+  "schedules": {
+    "tick": { "schedule": "*/30 * * * *", "path": "/api/v1/internal/tick", "requestMethod": "GET" }
   },
   "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
 }

@@ -1,0 +1,207 @@
+# Guía de Decisión Paso a Paso (sección 5). Contenido versionado y separado del código.
+# Reglas: lenguaje simple, sin presión y sin prometer resultados. Los valores entre llaves los pone el motor.
+# Si cambias una pregunta o un paso, sube `version`.
+version: 1
+
+steps:
+  1: "¿Qué es esto?"
+  2: "¿Por qué aparece?"
+  3: "¿Encaja contigo?"
+  4: "Los números en pesos"
+  5: "Riesgos en lenguaje simple"
+  6: "Verificaciones de seguridad"
+  7: "¿Quedó claro?"
+  8: "Período de reflexión"
+  9: "Cómo hacerlo tú mismo"
+  10: "Registro y seguimiento"
+
+products:
+  cdt:
+    name: "CDT"
+    what:
+      - "Un CDT es un préstamo que tú le haces a un banco o entidad financiera por un tiempo fijo."
+      - "En este caso entregarías {monto} a {entidad} durante {plazo} días."
+      - "A cambio, la entidad te paga una tasa que se pacta el primer día y no cambia."
+      - "Mientras dura, el dinero queda guardado: por regla general no lo puedes sacar antes."
+      - "Al vencimiento recibes tu dinero más los intereses, menos los impuestos."
+    analogy: "Es como prestarle dinero a alguien muy formal: firman cuánto te devuelve y en qué fecha, pero no se lo puedes pedir antes de ese día."
+    glossary: [cdt, tasa_ea, fogafin, retencion_fuente]
+    lockup: "Tu dinero queda bloqueado hasta el {vence}. Si lo necesitas antes, la entidad no está obligada a devolvértelo; solo podrías intentar vender el CDT a otra persona, posiblemente por menos de lo que vale."
+    worst: "Un CDT no sube ni baja de precio si esperas al vencimiento, así que no hay una «peor caída» que mostrar. Lo peor sería que la entidad quebrara."
+    risks:
+      - title: "No poder usar el dinero"
+        text: "Si aparece un imprevisto antes del {vence}, este dinero no estará disponible. Por eso solo se usa dinero que no necesitas en ese tiempo."
+      - title: "Que la entidad quiebre"
+        text: "Si está inscrita en Fogafín, el seguro cubre hasta {cobertura} por persona en esa entidad, sumando todos tus depósitos e intereses. Lo que pase de ahí podría perderse."
+      - title: "Que la inflación suba más que tu tasa"
+        text: "La tasa queda fija. Si los precios suben más de lo esperado, recibirás más pesos, pero comprarán menos cosas."
+    invalidation:
+      - "La entidad deja de aparecer en la lista de vigiladas o de inscritas en Fogafín."
+      - "Vas a necesitar este dinero antes del {vence}."
+      - "La tasa que te confirman por escrito es menor que la que registraste."
+    questions:
+      - key: retiro_anticipado
+        text: "¿Puedes sacar el dinero de este CDT cuando quieras, antes del vencimiento?"
+        options:
+          a: "Sí, en cualquier momento y sin costo"
+          b: "Por regla general no: queda guardado hasta el vencimiento"
+          c: "Sí, pero solo los fines de semana"
+        correct: b
+        explain: "El plazo es un compromiso de las dos partes. La entidad te devuelve el dinero en la fecha pactada, no antes. Por eso conviene usar solo dinero que no vas a necesitar en ese tiempo."
+      - key: cobertura
+        text: "Si la entidad quiebra, ¿qué parte de tus depósitos cubre Fogafín?"
+        options:
+          a: "Todo, sin límite"
+          b: "Nada"
+          c: "Hasta {cobertura} por persona en esa entidad, sumando todos tus depósitos allí"
+        correct: c
+        explain: "El seguro suma todo lo que tienes en la misma entidad: cuentas de ahorro, CDT e intereses. Si pasas del tope, la diferencia queda sin seguro. Repartir entre entidades ayuda."
+      - key: inflacion
+        text: "Si este CDT te paga {tasa} al año y los precios suben más que eso, ¿qué pasa?"
+        options:
+          a: "Recibes más pesos, pero podrás comprar menos cosas que hoy"
+          b: "El banco te sube la tasa automáticamente"
+          c: "Pierdes todo el dinero"
+        correct: a
+        explain: "La tasa de un CDT se fija el primer día. Si la inflación termina siendo mayor que lo que ganas después de impuestos, tendrás más pesos pero menos poder de compra."
+    instructions:
+      - "Elige 2 o 3 entidades del comparador, no solo esta."
+      - "Consulta la tasa vigente en el canal oficial de la entidad (app, página web u oficina) para tu monto y plazo exactos."
+      - "Confirma por escrito: que la tasa sea EA (no nominal), el plazo, cada cuánto paga intereses, si se renueva solo, que no se puede sacar antes, la retención en la fuente y si aplica el 4x1000."
+      - "Verifica que la entidad esté vigilada por la Superintendencia Financiera e inscrita en Fogafín."
+      - "Abre el CDT tú mismo desde el canal oficial. Nunca envíes dinero a la cuenta de una persona."
+      - "Guarda la constancia o el título."
+      - "Vuelve aquí y registra la tasa real que pactaste. Recalculamos con ese dato."
+  fondo_liquidez:
+    name: "Fondo de liquidez"
+    what:
+      - "Un fondo de inversión colectiva junta el dinero de muchas personas y una entidad experta lo invierte por todos."
+      - "En este caso pondrías {monto} en «{nombre}», administrado por {entidad}."
+      - "El fondo compra cosas de bajo riesgo, como CDT y títulos de corto plazo, y reparte lo que ganan."
+      - "Lo que ganas cambia todos los días y no está garantizado."
+      - "Muchos fondos de liquidez permiten retirar en uno o pocos días, pero algunos exigen un tiempo mínimo: revísalo en su reglamento."
+    analogy: "Es como una olla comunitaria: cada quien pone un poco, alguien que sabe cocina para todos y cada uno recibe según lo que puso. A veces rinde más y a veces menos."
+    glossary: [fic, liquidez, volatilidad, maxima_caida]
+    lockup: "Depende del reglamento: algunos fondos devuelven el dinero el mismo día o al siguiente, y otros tienen «pacto de permanencia», que cobra una multa si retiras antes. Confírmalo antes de poner dinero."
+    worst: "Entre el {desde} y el {hasta}, la mayor caída de este fondo fue de {caida_pct}. Sobre tu monto serían {caida_cop}."
+    risks:
+      - title: "El valor sube y baja"
+        text: "Puedes ver días o semanas en los que tu saldo baja un poco. No hay una tasa asegurada, aunque el nombre del fondo suene tranquilo."
+      - title: "No es un depósito"
+        text: "El seguro de Fogafín cubre depósitos como cuentas y CDT, no la participación en un fondo. Confírmalo en el reglamento."
+      - title: "Comisiones y permanencia"
+        text: "La entidad cobra una comisión de administración y puede exigir un tiempo mínimo. Eso reduce lo que te queda."
+    invalidation:
+      - "La rentabilidad de los últimos 6 meses queda por debajo de la inflación de forma sostenida."
+      - "Cambian la comisión, el pacto de permanencia o el tipo de inversiones del fondo."
+      - "La entidad deja de aparecer como vigilada por la Superintendencia Financiera."
+    questions:
+      - key: garantia
+        text: "¿La rentabilidad que tuvo este fondo el año pasado está garantizada para el próximo?"
+        options:
+          a: "Sí, es una tasa fija"
+          b: "No: cambia cada día y puede ser menor"
+          c: "Solo si dejas el dinero más de un mes"
+        correct: b
+        explain: "Un fondo no promete una tasa. Lo que pasó antes sirve para entender cómo se comporta, pero no asegura lo que viene."
+      - key: seguro
+        text: "¿El seguro de depósitos de Fogafín cubre el dinero que pones en un fondo de inversión?"
+        options:
+          a: "Sí, igual que una cuenta de ahorros"
+          b: "Sí, pero solo la mitad"
+          c: "No: un fondo no es un depósito"
+        correct: c
+        explain: "El seguro protege depósitos (cuentas, CDT). En un fondo eres dueño de una parte de sus inversiones y asumes lo que pase con ellas."
+      - key: retiro
+        text: "Antes de poner dinero, ¿qué debes revisar para saber cuándo lo puedes retirar?"
+        options:
+          a: "El pacto de permanencia y el plazo de retiro en el reglamento"
+          b: "Los comentarios en redes sociales"
+          c: "Nada: todos los fondos devuelven el dinero el mismo día"
+        correct: a
+        explain: "Cada fondo tiene sus reglas. Si hay pacto de permanencia y retiras antes, te descuentan una multa. Está en el reglamento y en la ficha técnica."
+    instructions:
+      - "Lee el reglamento y la ficha técnica: comisión de administración, pacto de permanencia y plazo de retiro."
+      - "Confirma en qué invierte y que sea un fondo de liquidez o de corto plazo. El tipo «general» de la lista oficial también incluye fondos de más riesgo."
+      - "Pregunta si la rentabilidad publicada ya descuenta la comisión y qué retención en la fuente aplican."
+      - "Verifica que la entidad administradora esté vigilada por la Superintendencia Financiera."
+      - "Haz el aporte tú mismo desde el canal oficial de la entidad. Nunca envíes dinero a la cuenta de una persona."
+      - "Guarda el comprobante y anota el valor de la unidad de ese día."
+      - "Vuelve aquí y registra el monto y la fecha."
+
+data_labels:
+  oferta: "La tasa que registraste de {entidad}"
+  promedio: "Promedio oficial para {plazo_texto}"
+  vigiladas: "Lista de entidades vigiladas"
+  fogafin: "Lista de entidades inscritas en Fogafín"
+  inflacion: "Inflación anual"
+  fondo: "Rentabilidad y valor del fondo"
+  diagnostico: "Tu diagnóstico financiero"
+
+reasons:
+  sobre_promedio: "Tu tasa registrada ({tasa} EA) está por encima del promedio oficial de {plazo_texto} ({promedio} EA)."
+  bajo_promedio: "Tu tasa registrada ({tasa} EA) está por debajo del promedio oficial de {plazo_texto} ({promedio} EA). Compara otras entidades antes de decidir."
+  gana_inflacion: "Después de impuestos te dejaría {neta} al año, más que la inflación actual ({inflacion})."
+  pierde_inflacion: "Después de impuestos te dejaría {neta} al año, menos que la inflación actual ({inflacion}): perderías poder de compra."
+  fondo_historia: "En los últimos años, quien estuvo {plazo} días en este fondo ganó normalmente {base} (antes de impuestos)."
+  fondo_tamano: "El fondo maneja {valor_fondo} y tiene {n} inversionistas."
+
+checks:
+  sin_diagnostico: "Todavía no tienes un diagnóstico financiero. Complétalo para saber si esto encaja contigo."
+  diagnostico_vencido: "Tu diagnóstico tiene más de {meses} meses. Repítelo para decidir con datos actuales."
+  semaforo_rojo: "Tu semáforo está en rojo: primero va la base (fondo de emergencia, deudas o presupuesto). Un CDT deja el dinero bloqueado y hoy no te conviene."
+  semaforo_rojo_fondo: "Tu semáforo está en rojo. Un fondo de liquidez solo tiene sentido hoy para guardar parte de tu fondo de emergencia, porque se puede retirar. Usa dinero que ya tienes ahorrado."
+  semaforo_ok: "Tu semáforo permite este tipo de producto."
+  sin_limites: "Aún no has confirmado tus límites personales. Revísalos en Ajustes."
+  capital_ok: "El monto cabe en tu dinero disponible para invertir ({disponible})."
+  capital_excede: "El monto ({monto}) supera tu dinero disponible para invertir ({disponible})."
+  activo_ok: "No supera tu límite por producto."
+  activo_excede: "Con {monto} superarías tu límite por producto ({limite}). Lo máximo coherente con tus límites es {maximo}. Puedes bajar el monto o revisar tu límite en Ajustes."
+  entidad_ok: "Tu saldo en {entidad} quedaría dentro de tu límite por entidad."
+  entidad_excede: "Ya tienes {actual} en {entidad}. Con este monto pasarías tu límite por entidad ({tope})."
+  horizonte_ok: "El dinero estaría de vuelta el {vence}, antes de tu objetivo «{nombre}» ({fecha})."
+  horizonte_no: "Este CDT vence el {vence} y tu objetivo «{nombre}» es el {fecha}. El dinero no llegaría a tiempo."
+  horizonte_sin_objetivo: "No elegiste un objetivo. Asegúrate de no necesitar este dinero antes del {vence}."
+  horizonte_fondo_ok: "El dinero no queda amarrado a una fecha, así que sirve para tu objetivo si el fondo no tiene pacto de permanencia."
+  horizonte_fondo_largo: "Tu objetivo «{nombre}» está a más de 5 años. Un fondo de liquidez es tranquilo, pero puede quedarse corto frente a la inflación en tanto tiempo."
+  minimo: "La entidad pide mínimo {minimo} para esta tasa y tu monto es {monto}."
+  dolar_ok: "Es en pesos: no te expone al dólar."
+
+safety:
+  vigilada_si: "{entidad} aparece en la lista oficial de entidades vigiladas (revisado el {fecha})."
+  vigilada_no: "{entidad} no aparece en la lista oficial de entidades vigiladas. No sigas."
+  vigilada_sin_dato: "No pudimos comprobar si {entidad} está vigilada. Búscala en la lista de Renta fija y registra de nuevo la oferta eligiéndola de allí."
+  fogafin_si: "{entidad} está inscrita en Fogafín (revisado el {fecha})."
+  fogafin_no: "{entidad} no aparece inscrita en Fogafín. Las cooperativas financieras tienen otro seguro que esta app aún no comprueba, así que la guía se detiene aquí."
+  fogafin_sin_dato: "No pudimos comprobar si {entidad} está inscrita en Fogafín."
+  cobertura_si: "Con esto tendrías {total} en {entidad}, dentro de los {cobertura} que cubre el seguro."
+  cobertura_no: "Con esto tendrías {total} en {entidad}: {exceso} quedarían sin seguro. Baja el monto o reparte entre entidades."
+  fondo_sin_seguro: "Un fondo no es un depósito: no cuentes con el seguro de Fogafín."
+  sin_senales: "No encontramos señales de alerta en los datos que registraste."
+
+confirmations:
+  cdt:
+    verifique_sfc: "Entré a la página de la Superintendencia Financiera y verifiqué la entidad"
+    sin_promesas: "Nadie me prometió ganancias altas y seguras, ni me presionó para decidir rápido, ni me ofreció ganar por traer personas"
+    costos: "Identifiqué los costos: retención en la fuente, 4x1000 si aplica y qué pasa si se renueva solo"
+  fondo_liquidez:
+    verifique_sfc: "Entré a la página de la Superintendencia Financiera y verifiqué la entidad"
+    sin_promesas: "Nadie me prometió ganancias altas y seguras, ni me presionó para decidir rápido, ni me ofreció ganar por traer personas"
+    costos: "Leí la ficha técnica e identifiqué la comisión, el pacto de permanencia y la retención en la fuente"
+
+fraud:
+  no_vigilada: "La entidad no aparece en la lista oficial de vigiladas."
+  vigilancia_sin_comprobar: "No hemos podido comprobar que la entidad esté vigilada."
+  tasa_muy_alta: "La tasa ({tasa} EA) es mucho más alta que el promedio oficial ({promedio} EA). Pregúntate por qué."
+  garantizada: "El texto habla de ganancias garantizadas o sin riesgo. Ninguna inversión seria lo promete."
+  referidos: "El texto habla de ganar por traer a otras personas. Es típico de las pirámides."
+  presion: "El texto te pide decidir rápido. Una entidad seria te deja pensarlo."
+  cuenta_personal: "El texto menciona enviar dinero a una persona, a un celular o en criptomonedas. Una entidad vigilada recibe el dinero en cuentas a su nombre."
+
+journal:
+  cdt:
+    why: "Seguí la guía paso a paso. {razon}"
+    expected: "Recibir cerca de {final} el {vence}, después de impuestos (ganancia de {ganancia})."
+  fondo_liquidez:
+    why: "Seguí la guía paso a paso. {razon}"
+    expected: "Una ganancia variable y poder retirar cuando lo necesite. En el pasado, en {plazo} días lo normal fue {base} antes de impuestos."

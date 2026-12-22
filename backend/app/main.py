@@ -9,12 +9,14 @@ import logging
 
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.api import routes_finance, routes_portfolio, routes_user
+from app.api import routes_alerts, routes_finance, routes_guides, routes_internal, routes_market, routes_portfolio, routes_system, routes_user
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.core.ratelimit import RateLimitMiddleware
 from app.core.security import get_current_user
+from app.services.guide_service import GuideError
 
 API_PREFIX = "/api/v1"
 
@@ -30,7 +32,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Investment Intelligence AI",
-        version="0.1.0",
+        version="0.2.0",
         description="API privada de apoyo a decisiones de inversión. No ejecuta operaciones financieras.",
         docs_url="/docs" if settings.environment != "production" else None,
         redoc_url=None,
@@ -48,12 +50,19 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["sistema"])
     def health():
-        """Sin autenticación y sin datos: solo indica que el proceso está vivo (para Render)."""
+        """Sin autenticación y sin datos: solo indica que el proceso está vivo (para el monitoreo)."""
         return {"status": "ok"}
 
-    for module in (routes_user, routes_finance, routes_portfolio):
+    for module in (routes_user, routes_finance, routes_portfolio, routes_market, routes_guides, routes_alerts, routes_system):
         # Toda ruta bajo /api/v1 exige sesión válida, allowlist y MFA (incluso el contenido educativo).
         app.include_router(module.router, prefix=API_PREFIX, dependencies=[Depends(get_current_user)])
+    # Única excepción: el reloj de Vercel no tiene sesión y se identifica con CRON_SECRET (ADR 0009).
+    app.include_router(routes_internal.router, prefix=API_PREFIX)
+
+    @app.exception_handler(GuideError)
+    def guide_error(_, exc: GuideError):
+        return JSONResponse({"detail": {"code": exc.code, "message": exc.message}}, status_code=exc.status)
+
     return app
 
 

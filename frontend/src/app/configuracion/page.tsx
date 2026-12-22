@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Term } from "@/components/Term";
 import { Badge, Button, Card, ErrorBox, Field, Loading, Money, MoneyInput, Notice, PctInput, Select, TextArea, TextInput } from "@/components/ui";
+import { BackupsSection, SourcesSection, SystemSection, TelegramSection } from "@/components/SystemSections";
 import { ApiError, put, useApi } from "@/lib/api";
 import { signOut } from "@/lib/auth";
-import { formatDate, formatPct } from "@/lib/format";
-import { PROFILE_LABELS, type Limits, type Me, type Parameter, type Profile, type QuestionnaireResult } from "@/lib/types";
+import { formatDate, formatPct, localToday } from "@/lib/format";
+import { PROFILE_LABELS, type Limits, type Me, type Parameter, type Profile, type QuestionnaireResult, type SystemStatus } from "@/lib/types";
 
 const ORDER = ["conservador", "moderado_conservador", "moderado", "arriesgado"];
 
@@ -123,7 +124,8 @@ function LimitsSection() {
   useEffect(() => {
     if (lim.data) setValues(Object.fromEntries(lim.data.items.map((i) => [i.key, i.value])));
   }, [lim.data]);
-  if (!lim.data) return <Card title="Límites personales" id="limites"><Loading /></Card>;
+  // Los campos leen su valor al aparecer: se espera a tenerlo para no mostrarlos vacíos.
+  if (!lim.data || !Object.keys(values).length) return <Card title="Límites personales" id="limites"><Loading /></Card>;
 
   return (
     <Card title="Límites personales" id="limites">
@@ -141,7 +143,7 @@ function LimitsSection() {
               <p className="text-sm font-medium">{i.title}</p>
               <p className="text-xs text-slate-600">{i.explanation}</p>
               <p className="mt-1 text-xs text-slate-500">
-                <Badge tone="amber">{lim.data!.label}</Badge> {i.unit === "pct" ? formatPct(i.suggested ?? 0, 0) : <Money value={i.suggested} />}
+                {lim.data!.confirmed ? "Sugerido:" : <Badge tone="amber">{lim.data!.label}</Badge>} {i.unit === "pct" ? formatPct(i.suggested ?? 0, 0) : <Money value={i.suggested} />}
               </p>
             </div>
             {i.unit === "pct" ? (
@@ -181,6 +183,7 @@ const STATUS: Record<Parameter["status"], { label: string; tone: "green" | "ambe
   verificado: { label: "Verificado", tone: "green" },
   pendiente_verificar: { label: "Pendiente de verificar", tone: "amber" },
   sugerido: { label: "Sugerido – revísalo", tone: "amber" },
+  automatico: { label: "Automático", tone: "green" },
   sin_valor: { label: "Sin valor", tone: "rose" },
 };
 
@@ -199,7 +202,7 @@ function ParamEditor({ p, onSaved }: { p: Parameter; onSaved: () => void }) {
   const [json, setJson] = useState(typeof raw === "object" && raw !== null ? JSON.stringify(raw) : "");
   const [source, setSource] = useState(p.status === "verificado" ? p.source ?? "" : "");
   const [url, setUrl] = useState(p.source_url ?? "");
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(localToday());
   const [error, setError] = useState<ApiError | { message: string } | null>(null);
   const isJson = typeof raw === "object" && raw !== null;
 
@@ -288,7 +291,7 @@ function ParametersSection() {
 
 function Settings() {
   const me = useApi<Me>("/me");
-  const status = useApi<{ database: string; phase: number; parameters_pending: string[]; server_time: string; external_sources_note: string }>("/system/status");
+  const status = useApi<SystemStatus>("/system/status");
   if (!me.data) return <Loading />;
   return (
     <div className="space-y-4">
@@ -301,29 +304,15 @@ function Settings() {
           <p>Sesión: {me.data.email}</p>
           <p>Verificación en dos pasos: {me.data.mfa === "aal2" ? "activa en esta sesión" : "pendiente"}</p>
           <p className="text-slate-500">
-            La app no pide ni guarda claves bancarias, de exchanges ni de trading. Telegram, backups y claves de servicios llegan en la Fase 2.
+            La app no pide ni guarda claves bancarias, de exchanges ni de trading. El token de Telegram se guarda solo en el servidor.
           </p>
           <Button variant="secondary" onClick={signOut}>Cerrar sesión</Button>
         </div>
       </Card>
-      <Card title="Estado del sistema">
-        {status.data ? (
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
-            <dt className="text-slate-500">Base de datos</dt>
-            <dd>{status.data.database}</dd>
-            <dt className="text-slate-500">Fase</dt>
-            <dd>{status.data.phase}</dd>
-            <dt className="text-slate-500">Parámetros pendientes</dt>
-            <dd>{status.data.parameters_pending.length}</dd>
-            <dt className="text-slate-500">Fuentes externas</dt>
-            <dd>{status.data.external_sources_note}</dd>
-            <dt className="text-slate-500">Créditos de API / gasto de IA</dt>
-            <dd>No aplica todavía (Fases 2–3)</dd>
-          </dl>
-        ) : (
-          <ErrorBox error={status.error} onRetry={status.reload} />
-        )}
-      </Card>
+      <TelegramSection />
+      <SourcesSection status={status.data} reload={status.reload} />
+      <BackupsSection configured={status.data?.backups_configured ?? true} />
+      <SystemSection status={status.data} error={status.error} reload={status.reload} />
     </div>
   );
 }

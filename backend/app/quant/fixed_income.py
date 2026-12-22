@@ -110,3 +110,62 @@ def net_return(
 def annual_cost_of_debt(balance: float | Decimal, debt_ea: float) -> Decimal:
     """Aproximación del costo de intereses de un año manteniendo el saldo constante."""
     return round_cop(float(balance) * debt_ea)
+
+
+# ---------- Fase 2: resultado neto de un CDT ----------
+PAYMENTS_PER_YEAR = {"vencimiento": 0, "mensual": 12, "trimestral": 4, "semestral": 2, "anual": 1}
+
+
+@dataclass(frozen=True)
+class CdtOutcome:
+    capital: Decimal
+    gross_interest: Decimal
+    withholding: Decimal
+    gmf: Decimal
+    final_amount: Decimal  # lo que recibes en total, en pesos de ese día
+    net_gain: Decimal
+    net_ea: float
+    real_gain: Decimal | None  # ganancia en poder de compra de hoy
+    real_ea: float | None
+
+
+def cdt_outcome(
+    capital: float | Decimal,
+    ea: float,
+    days: int,
+    withholding_rate: float,
+    gmf_rate: float = 0.0,
+    gmf_on_withdrawal: bool = False,
+    inflation: float | None = None,
+    payment: str = "vencimiento",
+) -> CdtOutcome:
+    """Resultado de un CDT hasta su vencimiento.
+
+    Si paga intereses periódicos (mensual, trimestral…) se supone que NO se reinvierten: por eso, con la misma
+    EA, el total recibido es un poco menor que si todo se paga al vencimiento.
+    """
+    if days <= 0:
+        raise ValueError("El plazo debe ser positivo")
+    if payment not in PAYMENTS_PER_YEAR:
+        raise ValueError("Periodicidad de pago desconocida")
+    cap = float(capital)
+    if cap <= 0:
+        raise ValueError("El capital debe ser positivo")
+    m = PAYMENTS_PER_YEAR[payment]
+    if m == 0 or days <= 365 / m:
+        gross = cap * period_rate(ea, days)
+    else:
+        gross = cap * ((1 + ea) ** (1 / m) - 1) * (days * m / 365)
+    withholding = gross * withholding_rate
+    received = cap + gross - withholding
+    gmf = received * gmf_rate if gmf_on_withdrawal else 0.0
+    final = received - gmf
+    real_gain = real_ea = None
+    net_ea = (final / cap) ** (365 / days) - 1
+    if inflation is not None:
+        real_gain = round_cop(final / (1 + inflation) ** (days / 365) - cap)
+        real_ea = real_rate(net_ea, inflation)
+    return CdtOutcome(
+        capital=round_cop(cap), gross_interest=round_cop(gross), withholding=round_cop(withholding), gmf=round_cop(gmf),
+        final_amount=round_cop(final), net_gain=round_cop(final - cap), net_ea=net_ea, real_gain=real_gain, real_ea=real_ea,
+    )

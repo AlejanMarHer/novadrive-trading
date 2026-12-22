@@ -36,10 +36,33 @@ En **Ajustes → Límites** confirma tus topes: cuánto como máximo en un solo 
 
 ## 5. Portafolio y diario
 
-- En **Portafolio** registras a mano lo que ya tienes (CDT, cuentas, fondos, acciones…). La app suma en pesos, muestra los dólares aparte, avisa si pasas la cobertura de Fogafín en una entidad y te recuerda los vencimientos.
+- En **Portafolio** registras a mano lo que ya tienes (CDT, cuentas, fondos, acciones…). La app suma en pesos (los dólares se convierten con la TRM oficial), avisa si pasas la cobertura de Fogafín en una entidad y te recuerda los vencimientos.
 - En el **Diario de decisiones** anotas qué decidiste y por qué. A los 3, 6 y 12 meses la app te invita a revisar cómo salió. Así aprendes de tus propias decisiones.
 
-## 6. Aprender
+## 6. Renta fija: comparar CDT
+
+1. Consulta la tasa en la app o página de 2 o 3 entidades.
+2. En **Renta fija → Registrar una oferta** escribe entidad, plazo, tasa y dónde la viste. Si te la dieron «nominal», la app la convierte a EA.
+3. La app te muestra **cuántos pesos recibirías** después de impuestos, si le ganas a la inflación, cómo se compara con el promedio oficial y si la entidad está vigilada y tiene Fogafín.
+
+Hay dos clases de tasa y no se mezclan: el **promedio oficial** (lo que se pagó en días pasados, no es una oferta) y la **oferta registrada por ti**. Una oferta de más de 7 días se marca como desactualizada.
+
+En **Fondos** ves fondos de liquidez con datos oficiales. En **Entidades** puedes revisar una inversión que te ofrecieron: la app busca señales típicas de fraude. Es una ayuda, no una garantía.
+
+La **inflación** se registra una vez al mes en *Datos y CSV*, con el dato del DANE.
+
+## 7. La guía de 10 pasos
+
+Pulsa **Ver guía paso a paso** en una oferta. Te explica qué es, si encaja contigo, los números en tres escenarios, los riesgos y las verificaciones. Hay tres preguntas para comprobar que quedó claro y un **período de reflexión** (24 horas, lo cambias en Ajustes). Luego tú inviertes por tu cuenta y registras lo que pactaste.
+
+Si la guía se detiene, te dice por qué: falta tu diagnóstico, no has confirmado tus límites, el dato está viejo, el monto no cabe o la entidad no aparece en las listas oficiales.
+
+## 8. Alertas y copias
+
+- **Alertas:** vencimientos, guías listas, revisiones del diario y riesgos. Con Telegram (opcional, pasos en Ajustes) llegan también al celular, sin montos.
+- **Copias:** una cifrada por semana. En Ajustes puedes hacer otra o descargar tus datos.
+
+## 9. Aprender
 
 En **Aprender** está el glosario (EA, CDT, GMF, Fogafín, ETF, inflación…). En toda la app, el símbolo **?** junto a una palabra abre su explicación.
 

@@ -33,16 +33,24 @@ def summarize(
     today: date,
     fogafin_coverage: Decimal | None,
     max_pct_per_asset: Decimal | None = None,
+    trm: Decimal | None = None,
+    max_pct_usd: Decimal | None = None,
 ) -> dict:
-    # Sin TRM (llega en la Fase 2) no se suman pesos con dólares: las posiciones en USD van aparte.
+    """`trm` son pesos por dólar. Sin una TRM vigente no se suman pesos con dólares: esas posiciones van aparte."""
     usd_positions = [p for p in positions if p.currency == "USD"]
-    positions = [p for p in positions if p.currency != "USD"]
+    all_positions = positions
     usd_total = sum((value_of(p) for p in usd_positions), Decimal("0"))
-    total = sum((value_of(p) for p in positions), Decimal("0"))
+    if trm is None:
+        positions = [p for p in positions if p.currency != "USD"]
+
+    def cop(p: PositionLite) -> Decimal:
+        return value_of(p) * trm if p.currency == "USD" else value_of(p)
+
+    total = sum((cop(p) for p in positions), Decimal("0"))
     by_type: dict[str, Decimal] = defaultdict(Decimal)
     deposits_by_entity: dict[str, Decimal] = defaultdict(Decimal)
     for p in positions:
-        v = value_of(p)
+        v = cop(p)
         by_type[p.product_type] += v
         if p.product_type in DEPOSIT_TYPES and p.entity:
             deposits_by_entity[p.entity.strip()] += v
@@ -56,14 +64,18 @@ def summarize(
                 )
     if max_pct_per_asset is not None and total > 0:
         for p in positions:
-            share = value_of(p) / total
+            share = cop(p) / total
             if share > max_pct_per_asset:
                 warnings.append({"code": "supera_limite_activo", "position_id": p.id, "name": p.name, "share": float(share)})
+
+    usd_share = usd_total * trm / total if trm is not None and total > 0 else None
+    if max_pct_usd is not None and usd_share is not None and usd_share > max_pct_usd:
+        warnings.append({"code": "supera_limite_usd", "share": float(usd_share)})
 
     maturities = sorted(
         (
             {"id": p.id, "name": p.name, "maturity_date": p.maturity_date.isoformat(), "days": (p.maturity_date - today).days}
-            for p in positions + usd_positions
+            for p in all_positions
             if p.maturity_date and p.maturity_date >= today
         ),
         key=lambda m: m["days"],
@@ -76,8 +88,15 @@ def summarize(
         "deposits_by_entity": {k: int(v) for k, v in sorted(deposits_by_entity.items())},
         "usd_total": float(usd_total),
         "usd_count": len(usd_positions),
+        "usd_share": float(usd_share) if usd_share is not None else None,
         "volatile_share": float(sum((v for k, v in by_type.items() if k in VOLATILE_TYPES), Decimal("0")) / total) if total else 0.0,
         "maturities": maturities,
         "warnings": warnings,
-        "note": "Valores registrados por ti, en COP. Las posiciones en USD se muestran aparte hasta tener la TRM (Fase 2).",
+        "note": "Valores registrados por ti, en COP."
+        + (
+            ""
+            if not usd_positions
+            else " Los dólares se convierten con la TRM." if trm is not None
+            else " Los dólares se muestran aparte porque no hay una TRM vigente."
+        ),
     }

@@ -181,6 +181,8 @@ export interface PortfolioSummary {
   deposits_by_entity: Record<string, number>;
   usd_total: number;
   usd_count: number;
+  usd_share: number | null;
+  trm: { value: number; as_of: string; status: Freshness } | null;
   volatile_share: number;
   maturities: { id: string; name: string; maturity_date: string; days: number }[];
   warnings: { code: string; entity?: string; amount?: number; excess?: number; name?: string; share?: number }[];
@@ -226,9 +228,179 @@ export interface Parameter {
   source: string | null;
   source_url: string | null;
   verified_at: string | null;
-  status: "verificado" | "pendiente_verificar" | "sugerido" | "sin_valor";
+  status: "verificado" | "pendiente_verificar" | "sugerido" | "sin_valor" | "automatico";
   updated_at: string | null;
 }
+
+// ---------- Fase 2 ----------
+export type Freshness = "vigente" | "desactualizada" | "no_disponible" | "manual";
+
+export interface Source {
+  key: string;
+  label: string;
+  url: string;
+  status: Freshness;
+  data_as_of: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
+  failures: number;
+}
+
+export interface SystemStatus {
+  database: string;
+  phase: number;
+  external_sources: Source[];
+  worker: { last_run_at: string | null; ok: boolean; last_error: string | null };
+  telegram_configured: boolean;
+  backups_configured: boolean;
+  parameters_pending: string[];
+  server_time: string;
+}
+
+export interface Entity {
+  known: boolean;
+  id?: string;
+  name?: string;
+  type_name?: string;
+  official_name?: string;
+  website?: string | null;
+  supervised: boolean | null;
+  fogafin: boolean | null;
+  sfc_checked_at: string | null;
+  fogafin_checked_at: string | null;
+  fogafin_since?: string | null;
+}
+
+export interface Outcome {
+  capital: number;
+  gross_interest: number;
+  withholding: number;
+  gmf: number;
+  final_amount: number;
+  net_gain: number;
+  net_ea: number;
+  real_gain: number | null;
+  real_ea?: number | null;
+}
+
+export interface Offer {
+  id: string;
+  entity_name: string;
+  term_days: number;
+  rate_ea: number;
+  min_amount: number | null;
+  payment: string;
+  observed_at: string;
+  source: string;
+  source_url: string | null;
+  status: Freshness;
+  below_minimum: boolean;
+  entity: Entity;
+  reference: { term_label: string; rate_ea: number; entity_rate_ea: number | null; as_of: string; status: Freshness } | null;
+  outcome: Outcome;
+  coverage: { limit: number | null; already: number; total: number; excess: number | null };
+  fraud: { level: "alto" | "medio" | "sin_senales"; signals: { code: string }[] };
+}
+
+export interface Comparison {
+  amount: number;
+  offers: Offer[];
+  inflation: { value: number | null; status: Freshness; as_of: string | null; source: string | null };
+  tax: { withholding_rate: number; gmf_rate: number; unverified: string[] };
+}
+
+export interface ReferenceTable {
+  terms: { term_key: string; label: string; rate_ea: number; entities: { name: string; rate_ea: number; amount_cop: number }[] }[];
+  as_of: string | null;
+  window_start: string | null;
+  source: string | null;
+  source_url: string | null;
+  status: Freshness;
+}
+
+export interface Fund {
+  id: number;
+  name: string;
+  entity_name: string;
+  participation: number;
+  fund_value_cop: number;
+  investors: number | null;
+  return_monthly: number | null;
+  return_semester: number | null;
+  return_annual: number | null;
+}
+
+export interface Funds {
+  as_of: string | null;
+  status: Freshness;
+  source: string | null;
+  source_url: string | null;
+  total: number;
+  funds: Fund[];
+}
+
+export interface Indicator {
+  key: string;
+  label: string;
+  value: number | null;
+  as_of?: string | null;
+  source?: string | null;
+  source_url?: string | null;
+  status: Freshness;
+}
+
+export interface AlertItem {
+  id: string;
+  kind: "prioritaria" | "seguimiento" | "riesgo" | "resumen" | "sistema";
+  title: string;
+  body: string;
+  link: string | null;
+  source: string | null;
+  data_as_of: string | null;
+  created_at: string;
+  read: boolean;
+  delivery: { status: string; detail: string | null; sent_at: string | null } | null;
+}
+
+export interface GuideSummary {
+  id: string;
+  product_type: "cdt" | "fondo_liquidez";
+  title: string;
+  amount: number;
+  status: "en_curso" | "completada" | "cerrada";
+  current_step: number;
+  reflection_until: string | null;
+  position_id: string | null;
+  updated_at: string;
+}
+
+export interface GuideCheck {
+  code: string;
+  level: "ok" | "aviso" | "bloquea";
+  text: string;
+  link?: string | null;
+}
+
+export interface GuideStep<T = unknown> {
+  n: number;
+  title: string;
+  state: "hecho" | "actual" | "pendiente";
+  content: T | null;
+}
+
+export interface Guide extends GuideSummary {
+  steps: GuideStep[];
+  blockers: { step: number; text: string; link?: string | null }[];
+  subject: { entity_name: string; term_days?: number; rate_ea?: number; name?: string };
+}
+
+export const PAYMENT_LABELS: Record<string, string> = {
+  vencimiento: "Al vencimiento",
+  mensual: "Cada mes",
+  trimestral: "Cada 3 meses",
+  semestral: "Cada 6 meses",
+  anual: "Cada año",
+};
 
 export const PROFILE_LABELS: Record<string, string> = {
   conservador: "Conservador",

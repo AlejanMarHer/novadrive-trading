@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatCOP, formatPct, parseMoney, parsePct, formatDate } from "./format.ts";
+import { formatCOP, formatPct, parseMoney, parsePct, formatDate, localToday } from "./format.ts";
 
 test("formatCOP", () => {
   assert.equal(formatCOP(2400000), "$2.400.000");
@@ -24,4 +24,8 @@ test("parseMoney y parsePct", () => {
 
 test("formatDate", () => {
   assert.equal(formatDate("2026-12-15"), "15/12/2026");
+});
+
+test("localToday usa la fecha del dispositivo", () => {
+  assert.equal(localToday(new Date(2026, 0, 5, 23, 30)), "2026-01-05");
 });

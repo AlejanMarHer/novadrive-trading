@@ -41,12 +41,18 @@ function messageFrom(body: unknown, status: number): { code: string; message: st
  * Llama al backend con el token de la sesión. Si el servidor gratuito está dormido, reintenta
  * con espera creciente (hasta ~90 s) y avisa a la interfaz para mostrar "despertando".
  */
-export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+async function sessionToken(): Promise<string> {
   const { data } = await getSupabase().auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new ApiError(401, "missing_token", "Debes iniciar sesión");
+  return token;
+}
 
-  const delays = [0, 2000, 4000, 8000, 15000, 25000, 35000];
+export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = await sessionToken();
+
+  // Solo se repiten las consultas: repetir un registro podría guardarlo dos veces.
+  const delays = !init.method || init.method === "GET" ? [0, 2000, 4000, 8000, 15000, 25000, 35000] : [0];
   let lastErr: unknown;
   for (let i = 0; i < delays.length; i++) {
     if (delays[i]) await sleep(delays[i]);
@@ -55,14 +61,15 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
         ...init,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(init.headers || {}) },
       });
-      if (res.status === 502 || res.status === 503 || res.status === 504) {
+      const body = res.status === 204 ? undefined : await res.json().catch(() => null);
+      // Un 503 con código propio es una respuesta de la app (por ejemplo, una fuente caída), no un servidor dormido.
+      const own = Boolean((body as { detail?: { code?: string } } | null)?.detail?.code);
+      if (!own && (res.status === 502 || res.status === 503 || res.status === 504)) {
         setWaking(true);
-        lastErr = new ApiError(res.status, "waking", "El servidor está despertando");
+        lastErr = new ApiError(res.status, "waking", "El servidor no respondió. Revisa si el cambio quedó guardado antes de repetirlo.");
         continue;
       }
       setWaking(false);
-      if (res.status === 204) return undefined as T;
-      const body = await res.json().catch(() => null);
       if (!res.ok) {
         const { code, message } = messageFrom(body, res.status);
         if (code === "mfa_required" && typeof window !== "undefined") window.location.href = "/mfa";
@@ -83,6 +90,21 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
 export const post = <T,>(path: string, body: unknown) => api<T>(path, { method: "POST", body: JSON.stringify(body) });
 export const put = <T,>(path: string, body: unknown) => api<T>(path, { method: "PUT", body: JSON.stringify(body) });
 export const del = (path: string) => api<void>(path, { method: "DELETE" });
+
+/** Descarga un archivo del backend con la sesión actual. */
+export async function download(path: string, filename: string): Promise<void> {
+  const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${await sessionToken()}` } });
+  if (!res.ok) {
+    const { code, message } = messageFrom(await res.json().catch(() => null), res.status);
+    throw new ApiError(res.status, code, message);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export function useApi<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);

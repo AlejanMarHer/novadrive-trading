@@ -6,8 +6,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 def money(default=...):
@@ -253,3 +252,133 @@ class JournalOut(ORM):
     exit_condition: str
     reviews: list
     created_at: datetime
+
+
+# ---------- Fase 2: renta fija ----------
+def _https(v: str | None) -> str | None:
+    if v and not v.startswith("https://"):
+        raise ValueError("El enlace debe empezar por https://")
+    return v or None
+
+
+Payment = Literal["vencimiento", "mensual", "trimestral", "semestral", "anual"]
+
+
+class OfferIn(BaseModel):
+    """Tasa consultada por el usuario. Si la entidad la da nominal, se convierte a EA al guardarla."""
+
+    model_config = ConfigDict(extra="forbid")
+    entity_id: uuid.UUID | None = Field(default=None, description="Entidad elegida de la lista oficial")
+    entity_name: str | None = Field(default=None, min_length=2, max_length=160)
+    term_days: int = Field(ge=1, le=3650)
+    rate: Decimal = Field(gt=0, lt=2, description="Fracción: 0.115 = 11,5 %")
+    rate_type: Literal["ea", "nominal"] = "ea"
+    periods_per_year: Literal[1, 2, 4, 12] | None = None
+    min_amount: Decimal | None = Field(default=None, ge=0, le=Decimal("1e13"))
+    payment: Payment = "vencimiento"
+    observed_at: date
+    source: str = Field(min_length=3, max_length=300)
+    source_url: str | None = Field(default=None, max_length=500)
+    notes: str | None = Field(default=None, max_length=2000)
+
+    _link = field_validator("source_url")(_https)
+
+    @model_validator(mode="after")
+    def _complete(self):
+        if self.entity_id is None and not self.entity_name:
+            raise ValueError("Elige la entidad")
+        if self.rate_type == "nominal" and self.periods_per_year is None:
+            raise ValueError("Una tasa nominal necesita saber cada cuánto paga")
+        return self
+
+
+class OfferOut(ORM):
+    id: uuid.UUID
+    entity_name: str
+    term_days: int
+    rate_ea: Decimal
+    payment: str
+    observed_at: date
+
+
+class CsvIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["ofertas_cdt", "indicadores"]
+    text: str = Field(max_length=200_000)
+    dry_run: bool = True
+
+
+class IndicatorIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key: Literal["inflation_12m", "policy_rate", "dtf", "trm"]
+    as_of: date
+    value: Decimal = Field(gt=-1, lt=20000)
+    source: str = Field(min_length=3, max_length=300)
+    source_url: str | None = Field(default=None, max_length=500)
+
+    _link = field_validator("source_url")(_https)
+
+    @model_validator(mode="after")
+    def _range(self):
+        if self.key == "trm":
+            if not 500 < self.value < 20000:
+                raise ValueError("La TRM va en pesos por dólar")
+        elif not Decimal("-0.1") < self.value < 1:
+            raise ValueError("El valor va como fracción: 0.0662 = 6,62 %")
+        return self
+
+
+class FraudCheckIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    entity_name: str = Field(min_length=2, max_length=160)
+    rate_ea: Decimal | None = Field(default=None, gt=0, lt=100)
+    term_days: int | None = Field(default=None, ge=1, le=3650)
+    text: str = Field(default="", max_length=4000)
+
+
+# ---------- Fase 2: guías ----------
+class GuideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    product_type: Literal["cdt", "fondo_liquidez"]
+    amount: Decimal = Field(gt=0, le=Decimal("1e13"), max_digits=18, decimal_places=2)
+    offer_id: uuid.UUID | None = None
+    fund_id: int | None = None
+    goal_id: uuid.UUID | None = None
+    horizon_days: int = Field(default=180, ge=30, le=365)
+
+
+class GuideStepIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirmed: list[str] = Field(default_factory=list, max_length=20)
+
+
+class GuideAnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: str = Field(max_length=60)
+    option: str = Field(max_length=10)
+
+
+class GuideRefreshIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount: Decimal | None = Field(default=None, gt=0, le=Decimal("1e13"), max_digits=18, decimal_places=2)
+    offer_id: uuid.UUID | None = None
+
+
+class GuideRegisterIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    amount: Decimal = Field(gt=0, le=Decimal("1e13"), max_digits=18, decimal_places=2)
+    start_date: date
+    rate_ea: Decimal | None = Field(default=None, gt=0, lt=2)
+    term_days: int | None = Field(default=None, ge=1, le=3650)
+    receipt: str | None = Field(default=None, max_length=200)
+    why: str | None = Field(default=None, max_length=2000)
+
+
+# ---------- Fase 2: alertas ----------
+class AlertPreferencesIO(ORM):
+    telegram_enabled: bool
+    daily_summary: bool
+    daily_summary_hour: int = Field(ge=5, le=22)
+    risk_alerts: bool
+    follow_up_alerts: bool
+    max_per_day: int = Field(ge=1, le=20)

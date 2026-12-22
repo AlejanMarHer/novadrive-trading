@@ -1,16 +1,21 @@
 "use client";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { FreshBadge } from "@/components/market";
 import { Term } from "@/components/Term";
 import { Card, ErrorBox, LightBadge, Loading, Money, Notice } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import type { PortfolioSummary, Today } from "@/lib/types";
+import type { AlertItem, GuideSummary, PortfolioSummary, SystemStatus, Today } from "@/lib/types";
 
 function Home() {
   const today = useApi<Today>("/today");
   const portfolio = useApi<PortfolioSummary>("/portfolio/summary");
-  const status = useApi<{ database: string; external_sources_note: string; parameters_pending: string[] }>("/system/status");
+  const status = useApi<SystemStatus>("/system/status");
+  const alerts = useApi<{ unread: number; alerts: AlertItem[] }>("/alerts");
+  const guides = useApi<GuideSummary[]>("/guides");
+  const openGuides = (guides.data ?? []).filter((g) => g.status === "en_curso");
+  const recent = (alerts.data?.alerts ?? []).filter((a) => !a.read).slice(0, 3);
 
   if (today.loading && !today.data) return <Loading text="Preparando tu día…" />;
   if (today.error) return <ErrorBox error={today.error} onRetry={today.reload} />;
@@ -59,6 +64,28 @@ function Home() {
         </Card>
       </div>
 
+      {openGuides.length > 0 && (
+        <Card title="Guías en curso">
+          <ul className="space-y-2 text-sm">
+            {openGuides.slice(0, 3).map((g) => (
+              <li key={g.id}>
+                <Link href={`/guia?id=${g.id}`} className="text-teal-800 underline">{g.title}</Link>{" "}
+                <span className="text-slate-600">· paso {g.current_step} de 10</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {recent.length > 0 && (
+        <Card title="Alertas recientes">
+          <ul className="space-y-2 text-sm text-slate-700">
+            {recent.map((a) => <li key={a.id}><span className="font-medium">{a.title}</span> <span className="text-slate-500">· {formatDate(a.created_at)}</span></li>)}
+          </ul>
+          <Link href="/alertas" className="mt-2 inline-block text-sm text-teal-800 underline">Ver todas</Link>
+        </Card>
+      )}
+
       <Card title="Tu portafolio registrado">
         {portfolio.data ? (
           portfolio.data.count + portfolio.data.usd_count === 0 ? (
@@ -86,7 +113,14 @@ function Home() {
         {status.data ? (
           <div className="space-y-2 text-sm text-slate-700">
             <p>Base de datos: {status.data.database === "ok" ? "funcionando" : "con problemas"}</p>
-            <p>{status.data.external_sources_note}</p>
+            <ul className="space-y-1">
+              {status.data.external_sources.filter((x) => x.key !== "banrep").map((x) => (
+                <li key={x.key} className="flex items-center justify-between gap-2">
+                  <span>{x.label}</span>
+                  <FreshBadge status={x.status} />
+                </li>
+              ))}
+            </ul>
             {status.data.parameters_pending.length > 0 && (
               <Notice tone="amber">
                 Hay {status.data.parameters_pending.length} parámetro(s) sin verificar o sin valor (tasas, tarifas).{" "}

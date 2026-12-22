@@ -10,3 +10,5 @@ alembic==1.20.1
 PyJWT[crypto]==2.15.1
 httpx==0.29.0
 PyYAML==6.0.5
+# Almacén privado de las copias de seguridad cifradas.
+vercel-blob==0.6.5

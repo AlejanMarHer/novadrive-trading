@@ -2,25 +2,26 @@
 
 Verificado el 2026-12-15 (ver enlaces en docs/proveedores.md). Los precios de los planes pagos cambian; confírmalos en la página de cada proveedor antes de contratar.
 
-## Fase 1: USD 0 al mes
+## Fases 1 y 2: USD 0 al mes
 
 | Servicio | Plan | Límite que importa |
 |---|---|---|
 | Vercel (frontend) | Hobby, gratis | Solo uso personal y no comercial |
 | Vercel (API, funciones Python) | Hobby, gratis | Mismo plan del frontend; arranques en frío de pocos segundos |
 | Supabase (Auth + Postgres) | Free | Se pausa tras una semana de poca actividad. Se reactiva desde el panel sin perder datos. 500 MB |
+| Vercel Schedules (tareas cada 30 min) | Hobby, gratis | Mínimo permitido en Hobby: cada 15 min |
+| Vercel Blob privado (copias cifradas) | Hobby, gratis | Una copia semanal de pocos KB; muy por debajo del cupo gratuito |
+| Telegram Bot API | Gratis | — |
+| datos.gov.co (Superintendencia Financiera, Fogafín, TRM) | Datos abiertos, gratis | Licencia CC BY-SA 4.0; se consulta como máximo una vez al día |
 | GitHub (código y CI) | Gratis | — |
 
-**Riesgo del plan gratuito:** si no usas la app por más de una semana, Supabase pausa el proyecto y debes reanudarlo en el panel. Además, el plan gratuito de Supabase no incluye copias de seguridad descargables; por eso las copias propias llegan en la Fase 2.
+**Riesgo del plan gratuito:** si no usas la app por más de una semana, Supabase pausa el proyecto y debes reanudarlo en el panel. Las tareas automáticas consultan la base cada 30 minutos, lo que debería mantenerla activa. El plan gratuito de Supabase no incluye copias descargables; por eso la app guarda las suyas.
 
-## Desde la Fase 2 (estimado, confirmar al contratar)
+## Opcional
 
-| Servicio | Por qué cambia |
+| Servicio | Por qué |
 |---|---|
-| Render, background worker | Render no tiene plan gratuito para workers: requiere un plan pago (el más pequeño) |
-| Supabase Pro | Opcional: evita la pausa por inactividad y agrega copias diarias |
-| Telegram | Gratis |
-| BanRep / SFC | Datos públicos, gratis |
+| Supabase Pro | Evita la pausa por inactividad y agrega copias diarias propias de Supabase |
 
 ## Fase 3
 

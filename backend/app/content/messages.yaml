@@ -73,6 +73,18 @@ actions:
     title: "Tu inversión «{nombre}» vence en {dias} día(s)"
     text: "Revisa con calma si quieres renovarla, cambiarla o dejar el dinero disponible."
     link: "/portafolio"
+  guia_lista:
+    title: "Tu guía «{titulo}» está lista para continuar"
+    text: "Terminó tu período de reflexión. Si sigues pensando lo mismo, continúa con calma; si cambiaste de opinión, también está bien."
+    link: "/guia?id={guia}"
+  guia_pendiente:
+    title: "Continúa tu guía «{titulo}»"
+    text: "Vas en el paso {paso} de 10. Tu avance está guardado; no hay afán."
+    link: "/guia?id={guia}"
+  comparar_cdt:
+    title: "Compara opciones de renta fija"
+    text: "Tienes {invertible} disponibles para invertir. Registra 2 o 3 tasas de CDT que consultes y mira cuánto te dejaría cada una."
+    link: "/renta-fija"
   repetir_diagnostico:
     title: "Es buen momento para repetir tu diagnóstico"
     text: "Han pasado {meses} meses desde el último. Tus ingresos, gastos u objetivos pueden haber cambiado."

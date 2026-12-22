@@ -1,6 +1,6 @@
 # ADR 0002 — Cola de trabajos en PostgreSQL con APScheduler, sin Redis
 
-Fecha: 2026-12-15 · Estado: aceptada (se implementa en la Fase 2)
+Fecha: 2026-12-15 · Estado: aceptada (la cola se mantiene; el worker con APScheduler fue reemplazado por la ADR 0009)
 
 ## Contexto
 La Fase 2 necesita tareas programadas (descargar tasas del BanRep, recordar vencimientos, enviar avisos por Telegram). Es un solo usuario con pocas decenas de trabajos al día.

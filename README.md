@@ -10,7 +10,7 @@ Aplicación web **privada y de un solo usuario** que ayuda a una persona en Colo
 |---|---|---|
 | 0 | Arquitectura, ADR, verificación de proveedores | Hecha ([docs/arquitectura.md](docs/arquitectura.md), [docs/adr](docs/adr), [docs/proveedores.md](docs/proveedores.md)) |
 | 1 | «Mi base financiera»: acceso con MFA, diagnóstico, semáforo, capital invertible, objetivos, «¿Qué hago hoy?», glosario, portafolio manual, diario de decisiones | Hecha y desplegada: frontend y API en Vercel, base de datos y acceso en Supabase ([docs/despliegue.md](docs/despliegue.md)) |
-| 2 | Renta fija guiada (CDT, fondos de liquidez), BanRep/SFC, ofertas CDT manuales, guía de 10 pasos, worker, Telegram, copias de seguridad | Pendiente |
+| 2 | «Renta fija guiada»: comparador de CDT y fondos de liquidez con datos oficiales, revisión de entidades y señales de fraude, guía de 10 pasos, alertas (Telegram opcional), tareas automáticas y copias cifradas | Hecha |
 | 3 | ETF, Twelve Data, SEC EDGAR, explicaciones con Gemini | Pendiente |
 | 4 | Laboratorio especulativo (Binance, solo lectura) | Pendiente |
 | 5 | Endurecimiento de seguridad | Pendiente |
@@ -49,6 +49,7 @@ cd frontend && npm ci && npm run typecheck && npm test && npm run build
 - Ningún texto usa lenguaje de urgencia («compra ya», «última oportunidad», «no te lo pierdas»…), ni en la API ni en el frontend.
 - No hay secretos en el código.
 - Todas las tablas tienen RLS activo y los roles públicos de Supabase (`anon`, `authenticated`) no pueden leer ni escribir nada.
+- Las tareas automáticas solo responden con el secreto del servidor; las copias se cifran antes de salir y se comprueba que se pueden abrir.
 - La API rechaza tokens sin MFA (`aal2`), vencidos, con firma ajena o de correos fuera de la lista permitida.
 - Ningún dato financiero se inventa: tasas, tarifas y límites guardan fuente y fecha; los valores sugeridos dicen «Valor inicial sugerido – revísalo» y exigen confirmación.
 

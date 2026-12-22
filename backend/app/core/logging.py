@@ -7,6 +7,7 @@ import re
 _PATTERNS = [
     re.compile(r"(?i)(bearer\s+)[a-z0-9\-_\.]+"),
     re.compile(r"(?i)(password=|token=|secret=|apikey=|api_key=)[^&\s]+"),
+    re.compile(r"(?i)(bot)\d{5,}:[\w-]+"),  # token de Telegram dentro de la URL
     re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"),
 ]
 
@@ -27,3 +28,6 @@ def setup_logging() -> None:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(logging.INFO)
+    # httpx registra cada URL y la de Telegram contiene el token.
+    for name in ("httpx", "httpcore", "httpx2", "httpcore2"):
+        logging.getLogger(name).setLevel(logging.WARNING)

@@ -1,6 +1,7 @@
 """Carga del contenido versionado (YAML) y renderizado de textos a partir de códigos del motor."""
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -9,7 +10,7 @@ import yaml
 CONTENT_DIR = Path(__file__).resolve().parent.parent / "content"
 
 # Parámetros de los textos que NO son montos en pesos.
-_PLAIN_KEYS = {"meses", "n", "dias", "nombre", "titulo"}
+_PLAIN_KEYS = {"meses", "n", "dias", "nombre", "titulo", "plazo", "paso", "guia"}
 
 
 @lru_cache
@@ -45,6 +46,12 @@ def _fmt_params(params: dict) -> dict:
     return out
 
 
+def fill(template: str, params: dict | None = None) -> str:
+    """Pone los valores del motor en una plantilla: enteros en pesos, fracciones en % y fechas en DD/MM/AAAA."""
+    params = {k: v.strftime("%d/%m/%Y") if isinstance(v, date) else v for k, v in (params or {}).items()}
+    return template.format(**_fmt_params(params))
+
+
 def render(section: str, code: str, params: dict | None = None) -> str:
     tpl = load("messages")[section][code]
     if isinstance(tpl, dict):
@@ -55,4 +62,4 @@ def render(section: str, code: str, params: dict | None = None) -> str:
 def render_action(code: str, params: dict | None = None) -> dict:
     tpl = load("messages")["actions"][code]
     p = _fmt_params(params or {})
-    return {"code": code, "title": tpl["title"].format(**p), "text": tpl["text"].format(**p), "link": tpl["link"]}
+    return {"code": code, "title": tpl["title"].format(**p), "text": tpl["text"].format(**p), "link": tpl["link"].format(**p)}

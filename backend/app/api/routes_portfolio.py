@@ -19,6 +19,7 @@ from app.quant.diagnostics import add_months
 from app.quant.portfolio import PositionLite, summarize
 from app.schemas import JournalIn, JournalOut, JournalReviewIn, PositionIn, PositionOut
 from app.services.core import all_parameters, audit, param_value
+from app.services.market_service import current_trm
 
 router = APIRouter()
 
@@ -87,12 +88,19 @@ def portfolio_summary(profile: InvestorProfile = Depends(current_profile), db: S
         PositionLite(str(r.id), r.product_type, r.name, r.entity, r.currency, r.amount_invested, r.current_value, r.maturity_date)
         for r in rows
     ]
-    return summarize(
+    today = user_today(profile)
+    trm = current_trm(db, today)
+    confirmed = limits if limits and limits.confirmed_at else None
+    out = summarize(
         lites,
-        user_today(profile),
+        today,
         Decimal(str(coverage)) if coverage is not None else None,
-        limits.max_pct_per_asset if limits and limits.confirmed_at else None,
+        confirmed.max_pct_per_asset if confirmed else None,
+        Decimal(str(trm["value"])) if trm and trm["status"] == "vigente" else None,
+        confirmed.max_pct_usd if confirmed else None,
     )
+    out["trm"] = trm
+    return out
 
 
 # ---------- Diario de decisiones ----------

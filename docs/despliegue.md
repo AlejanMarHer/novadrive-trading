@@ -62,6 +62,11 @@ Proyecto con *Root Directory* `backend`, sin framework (lo define `backend/verce
 | `REQUIRE_MFA` | `true` |
 | `FRONTEND_ORIGIN` | `https://investment-intelligence-ai.vercel.app` |
 
+| `CRON_SECRET` | valor aleatorio largo — sensible. Autoriza las tareas automáticas |
+| `BACKUP_ENCRYPTION_KEY` | 32 bytes en base64. **Guárdala también en tu gestor de contraseñas** |
+| `BLOB_READ_WRITE_TOKEN` | la crea Vercel al conectar el almacén Blob **privado** |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | opcionales — sensibles. Pasos en Ajustes → Telegram |
+
 Si la configuración es insegura (sin MFA, sin correo, origen localhost), la API no arranca y el registro de Vercel dice por qué. `/docs` y `/openapi.json` están apagados en producción.
 
 ## 4. Frontend en Vercel
@@ -74,6 +79,23 @@ Proyecto con *Root Directory* `frontend`, Node 22. Variables: `NEXT_PUBLIC_API_U
 2. Entra al frontend, inicia sesión y registra el TOTP.
 3. Completa el diagnóstico. En Ajustes, registra la tasa de referencia de CDT con su fuente y fecha.
 4. Con otra cuenta o sin MFA, la API responde 403.
+
+5. Ajustes → Estado del sistema: «Tareas automáticas: Funcionando». Ajustes → Fuentes: cada una con su fecha.
+6. Ajustes → Copias → *Hacer una copia ahora*: debe decir «Copia creada y comprobada».
+
+## Restaurar una copia
+
+Solo sobre una base **vacía y recién migrada** (nunca encima de la actual; la herramienta se niega si ya hay datos):
+
+```bash
+cd backend && MIGRATIONS_DATABASE_URL='<base nueva>' alembic upgrade head
+```
+
+```bash
+cd backend && BACKUP_ENCRYPTION_KEY='<tu clave>' MIGRATIONS_DATABASE_URL='<base nueva>' python -m app.tools.restore_backup copia.iia
+```
+
+El archivo se descarga en Ajustes → Copias (o en Vercel → Storage). Después, apunta `DATABASE_URL` a la base nueva.
 
 ## Operación
 

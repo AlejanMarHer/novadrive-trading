@@ -1,17 +1,18 @@
 """Perfil, cuestionario de riesgo, límites, parámetros, glosario, "¿Qué hago hoy?" y estado del sistema."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_profile, not_found, user_today
+from app.core.config import get_settings
 from app.core.db import get_db
 from app.core.security import CurrentUser, get_current_user
 from app.education.content import load
-from app.models import AppParameter, InvestorProfile, RiskQuestionnaireResponse, UserLimits
+from app.models import AppParameter, InvestorProfile, RiskQuestionnaireResponse, SourceHealth, UserLimits
 from app.quant.diagnostics import effective_profile
 from app.quant.risk_profile import score_questionnaire
 from app.schemas import (
@@ -24,8 +25,11 @@ from app.schemas import (
     QuestionnaireIn,
     QuestionnaireOut,
 )
+from app.services.backup_service import storage_ready
 from app.services.core import all_parameters, audit, param_value
 from app.services.diagnostic_service import latest_questionnaire, profile_context
+from app.services.jobs import WORKER_KEY
+from app.services.market_service import sources_view
 from app.services.today_service import today_view
 
 router = APIRouter()
@@ -210,15 +214,26 @@ def today(profile: InvestorProfile = Depends(current_profile), db: Session = Dep
 
 # ---------- Estado del sistema ----------
 @router.get("/system/status", tags=["sistema"])
-def system_status(_: InvestorProfile = Depends(current_profile), db: Session = Depends(get_db)):
+def system_status(profile: InvestorProfile = Depends(current_profile), db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     params = all_parameters(db)
     pending = [k for k, p in params.items() if p.status in ("pendiente_verificar", "sin_valor")]
+    today = user_today(profile)
+    settings = get_settings()
+    worker = db.get(SourceHealth, WORKER_KEY)
+    beat = worker.last_success_at if worker else None
     return {
         "database": "ok",
-        "phase": 1,
-        "external_sources": [],
-        "external_sources_note": "La Fase 1 funciona sin proveedores externos. BanRep, SFC y Telegram llegan en la Fase 2.",
+        "phase": 2,
+        "external_sources": sources_view(db, today),
+        "worker": {
+            "last_run_at": beat,
+            # Se ejecuta cada 30 minutos: con más de 2 horas sin señal, algo pasa.
+            "ok": bool(beat and datetime.now(timezone.utc) - beat < timedelta(hours=2)),
+            "last_error": worker.last_error if worker else None,
+        },
+        "telegram_configured": settings.telegram_ready,
+        "backups_configured": bool(settings.backup_encryption_key) and storage_ready(),
         "parameters_pending": pending,
         "fogafin_coverage_cop": param_value(params, "fogafin_coverage_cop"),
         "server_time": datetime.now(timezone.utc).isoformat(),

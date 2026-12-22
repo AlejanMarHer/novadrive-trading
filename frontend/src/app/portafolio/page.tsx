@@ -4,7 +4,7 @@ import { AppShell } from "@/components/AppShell";
 import { Term } from "@/components/Term";
 import { Badge, Button, Card, ErrorBox, Field, Loading, Money, MoneyInput, Notice, PctInput, Select, TextArea, TextInput } from "@/components/ui";
 import { ApiError, del, post, put, useApi } from "@/lib/api";
-import { formatDate, formatPct } from "@/lib/format";
+import { formatCOP, formatDate, formatPct, localToday } from "@/lib/format";
 import { PRODUCT_LABELS, type JournalEntry, type PortfolioSummary, type Position } from "@/lib/types";
 
 type PosForm = {
@@ -151,7 +151,7 @@ function Journal({ positions }: { positions: Position[] }) {
   const [f, setF] = useState({ title: "", decision_date: "", why: "", expected: "", exit_condition: "", position_id: "" });
   const [review, setReview] = useState<{ id: string; m: number; text: string; learned: string } | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -287,7 +287,10 @@ function Portfolio() {
           <p className="text-3xl font-semibold"><Money value={summary.data.total} /></p>
           <p className="text-sm text-slate-600">{summary.data.note}</p>
           {summary.data.usd_count > 0 && (
-            <p className="mt-1 text-sm text-slate-700">Además: USD {summary.data.usd_total.toLocaleString("es-CO")} en {summary.data.usd_count} posición(es).</p>
+            <p className="mt-1 text-sm text-slate-700">
+              {summary.data.usd_share === null ? "Además" : "Incluye"}: USD {summary.data.usd_total.toLocaleString("es-CO")} en {summary.data.usd_count} posición(es)
+              {summary.data.trm && <> · TRM {formatCOP(summary.data.trm.value)} del {formatDate(summary.data.trm.as_of)}</>}.
+            </p>
           )}
           {Object.keys(summary.data.by_type).length > 0 && (
             <ul className="mt-3 space-y-2">
@@ -307,6 +310,8 @@ function Portfolio() {
                     En «{w.entity}» tienes <Money value={w.amount} /> en depósitos: <Money value={w.excess} /> quedarían por fuera del{" "}
                     <Term k="fogafin">seguro de Fogafín</Term>. Considera repartir entre entidades.
                   </>
+                ) : w.code === "supera_limite_usd" ? (
+                  <>Tienes {formatPct(w.share ?? 0, 0)} en dólares: supera tu límite de exposición al dólar.</>
                 ) : (
                   <>«{w.name}» representa {formatPct(w.share ?? 0, 0)} del total y supera tu límite por activo.</>
                 )}

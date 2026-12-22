@@ -36,6 +36,14 @@ class Settings(BaseSettings):
 
     rate_limit_per_minute: int = 300
 
+    # Tareas programadas: Vercel envía este secreto en cada llamada a /internal/tick.
+    cron_secret: str = ""
+    # Telegram (opcional): solo se envía a este chat.
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+    # Copias de seguridad (opcional): 32 bytes en base64. Sin esta clave no se guarda ninguna copia.
+    backup_encryption_key: str = ""
+
     @field_validator("environment")
     @classmethod
     def _env(cls, v: str) -> str:
@@ -57,6 +65,15 @@ class Settings(BaseSettings):
         if self.supabase_jwks_url:
             return self.supabase_jwks_url
         return f"{self.jwt_issuer}/.well-known/jwks.json" if self.supabase_url else ""
+
+    @property
+    def app_url(self) -> str:
+        """Dirección pública de la app, para los enlaces de los mensajes."""
+        return self.frontend_origin.split(",")[0].strip().rstrip("/")
+
+    @property
+    def telegram_ready(self) -> bool:
+        return bool(self.telegram_bot_token and self.telegram_chat_id)
 
     def problems(self) -> list[str]:
         """Errores de configuración que impiden operar de forma segura."""

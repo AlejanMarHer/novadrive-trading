@@ -15,6 +15,7 @@ export const DISCLAIMER =
 const NAV = [
   { href: "/", label: "Inicio", icon: "⌂" },
   { href: "/diagnostico", label: "Diagnóstico", icon: "◎" },
+  { href: "/renta-fija", label: "Renta fija", icon: "％" },
   { href: "/portafolio", label: "Portafolio", icon: "▦" },
   { href: "/aprender", label: "Aprender", icon: "✎" },
   { href: "/configuracion", label: "Ajustes", icon: "⚙" },
@@ -66,6 +67,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 function ReadyShell({ children, pathname }: { children: ReactNode; pathname: string }) {
   const glossary = useApi<{ terms: GlossaryTerm[] }>("/glossary");
+  const alerts = useApi<{ unread: number }>("/alerts");
+  const unread = alerts.data?.unread ?? 0;
   const map = useMemo(() => Object.fromEntries((glossary.data?.terms ?? []).map((t) => [t.key, t])), [glossary.data]);
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
@@ -73,11 +76,11 @@ function ReadyShell({ children, pathname }: { children: ReactNode; pathname: str
     <GlossaryCtx.Provider value={map}>
       <WakingBanner />
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-1.5">
           <Link href="/" className="font-semibold text-teal-900">
             Investment Intelligence
           </Link>
-          <nav className="hidden gap-1 md:flex" aria-label="Principal">
+          <nav className="hidden gap-0.5 lg:flex" aria-label="Principal">
             {NAV.map((n) => (
               <Link
                 key={n.href}
@@ -88,28 +91,41 @@ function ReadyShell({ children, pathname }: { children: ReactNode; pathname: str
               </Link>
             ))}
           </nav>
-          <button onClick={signOut} className="text-sm text-slate-500 hover:text-slate-800">
-            Salir
-          </button>
+          <div className="flex items-center gap-1">
+            <Link
+              href="/alertas"
+              className={`relative inline-flex min-h-11 items-center rounded-lg px-3 text-sm ${active("/alertas") ? "font-medium text-teal-900" : "text-slate-600 hover:text-slate-900"}`}
+            >
+              Alertas
+              {unread > 0 && (
+                <span className="ml-1.5 rounded-full bg-amber-200 px-1.5 text-xs font-semibold text-amber-950" aria-label={`${unread} sin leer`}>
+                  {unread}
+                </span>
+              )}
+            </Link>
+            <button onClick={signOut} className="min-h-11 px-2 text-sm text-slate-500 hover:text-slate-800">
+              Salir
+            </button>
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-4 md:pb-24">
+      <main className="mx-auto max-w-5xl px-4 pb-20 pt-4 lg:pb-24">
         {glossary.error && glossary.error.code === "not_allowed" ? <Notice tone="amber">{glossary.error.message}</Notice> : children}
         {/* En móvil el aviso va al final de cada página para no tapar el contenido; en escritorio queda fijo abajo. */}
-        <div className="mt-8 border-t border-slate-200 pt-3 md:hidden">
+        <div className="mt-8 border-t border-slate-200 pt-3 lg:hidden">
           <Disclaimer />
         </div>
       </main>
       <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white">
-        <div className="mx-auto hidden max-w-5xl px-4 py-2 md:block">
+        <div className="mx-auto hidden max-w-5xl px-4 py-2 lg:block">
           <Disclaimer />
         </div>
-        <nav className="grid grid-cols-5 border-t border-slate-100 md:hidden" aria-label="Principal móvil">
+        <nav className="grid grid-cols-6 border-t border-slate-100 lg:hidden" aria-label="Principal móvil">
           {NAV.map((n) => (
             <Link
               key={n.href}
               href={n.href}
-              className={`flex flex-col items-center py-2 text-[11px] ${active(n.href) ? "font-semibold text-teal-800" : "text-slate-500"}`}
+              className={`flex flex-col items-center py-2 text-[10px] ${active(n.href) ? "font-semibold text-teal-800" : "text-slate-500"}`}
             >
               <span className="text-lg leading-none" aria-hidden>
                 {n.icon}

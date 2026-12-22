@@ -19,7 +19,7 @@
                               RLS activo en todas las tablas
                               anon/authenticated: sin ningún permiso
 
- Fase 2+: worker con cola en Postgres + APScheduler → BanRep, SFC, Telegram…
+ Tareas: Vercel Schedules → /internal/tick → cola en Postgres → datos.gov.co, Telegram, copias
 ```
 
 ## Principios
@@ -50,12 +50,12 @@
 
 ## Frontend (`frontend/src`)
 
-Next.js con App Router, todo del lado del cliente detrás de `AppShell`, que exige sesión con MFA. Páginas: Inicio («¿Qué hago hoy?»), Diagnóstico (asistente de 9 pasos con borrador local), Portafolio (posiciones y diario de decisiones), Aprender (glosario) y Ajustes (perfil, límites, parámetros con fuente y fecha, seguridad, estado del sistema). El aviso legal aparece en todas las páginas. Los términos técnicos tienen un «?» con la explicación del glosario.
+Next.js con App Router, todo del lado del cliente detrás de `AppShell`, que exige sesión con MFA. Páginas: Inicio («¿Qué hago hoy?»), Diagnóstico (asistente de 9 pasos con borrador local), Portafolio (posiciones y diario de decisiones), Renta fija (comparador, promedios, fondos, entidades, datos), Guía paso a paso, Alertas, Aprender (glosario) y Ajustes (perfil, límites, parámetros con fuente y fecha, seguridad, Telegram, fuentes, copias, estado del sistema). El aviso legal aparece en todas las páginas. Los términos técnicos tienen un «?» con la explicación del glosario.
 
 Cabeceras de seguridad (CSP, `X-Frame-Options: DENY`, etc.) en `next.config.mjs`. La CSP solo permite conectarse a la propia app, a la API y a Supabase.
 
 ## Fases siguientes
 
-- **Fase 2**: worker separado (`python -m app.worker`) con tabla `job_queue` en Postgres (`SELECT … FOR UPDATE SKIP LOCKED`) y APScheduler; adaptadores BanRep (tasas, inflación) y SFC; ofertas de CDT ingresadas a mano; guía de 10 pasos para abrir un CDT; alertas de vencimiento por Telegram; copias de seguridad.
+- **Fase 2 (hecha)**: conectores de datos.gov.co en `app/providers`, renta fija y señales de fraude en `app/quant`, guía de 10 pasos (`guide_service` + `content/guides.yaml`), alertas y Telegram, copias cifradas y tareas por `/api/v1/internal/tick` con la cola `job_queue` (ADR 0009).
 - **Fase 3**: adaptadores Twelve Data y SEC EDGAR, explicaciones con Gemini (nivel pago), siempre con la fuente citada.
 - **Fase 4**: laboratorio especulativo con datos de Binance (solo lectura, API en Frankfurt), con tope de porcentaje confirmado por el usuario.

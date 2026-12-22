@@ -101,8 +101,10 @@ def database():
     with psycopg.connect(**{**{k: v for k, v in conninfo.items() if v is not None}, "dbname": TEST_DB}, autocommit=True) as c:
         c.execute("GRANT app_backend TO app_api")
         c.execute(f"GRANT CONNECT ON DATABASE \"{TEST_DB}\" TO app_api")
+        # Valores sembrados por las migraciones: cada prueba empieza con ellos.
+        parameters = c.execute("SELECT value::text, source, source_url, verified_at, status, key FROM app_parameters").fetchall()
     app_url = _db_url(ADMIN_URL, TEST_DB, user="app_api", password=APP_PASSWORD)
-    return {"owner_url": owner_url, "app_url": app_url, "alembic_cfg": cfg}
+    return {"owner_url": owner_url, "app_url": app_url, "alembic_cfg": cfg, "parameters": parameters}
 
 
 @pytest.fixture(scope="session")
@@ -117,6 +119,10 @@ def app_settings(database):
             "REQUIRE_MFA": "true",
             "FRONTEND_ORIGIN": "http://localhost:3000",
             "RATE_LIMIT_PER_MINUTE": "100000",
+            "CRON_SECRET": "secreto-de-cron-solo-para-pruebas",
+            "TELEGRAM_BOT_TOKEN": "",
+            "TELEGRAM_CHAT_ID": "",
+            "BACKUP_ENCRYPTION_KEY": "",
         }
     )
     from app.core import config, db
@@ -136,11 +142,12 @@ def client(app_settings, database):
     # Cada prueba empieza con datos de usuario vacíos (los parámetros sembrados se restauran aparte).
     u = make_url(database["owner_url"])
     with psycopg.connect(host=u.host, port=u.port, user=u.username, password=u.password, dbname=u.database, autocommit=True) as c:
-        c.execute(
-            "TRUNCATE investor_profiles, financial_diagnostics, goals, debts, risk_questionnaire_responses, "
-            "user_limits, learning_progress, decision_journal, portfolio_positions, audit_logs"
-        )
-        c.execute("UPDATE app_parameters SET value = '{\"v\": null}', status = 'sin_valor' WHERE key = 'cdt_reference_rate_ea'")
+        tables = [r[0] for r in c.execute("SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r'")]
+        c.execute("TRUNCATE " + ", ".join(t for t in tables if t not in ("alembic_version", "app_parameters")))
+        for row in database["parameters"]:
+            c.execute(
+                "UPDATE app_parameters SET value = %s::jsonb, source = %s, source_url = %s, verified_at = %s, status = %s WHERE key = %s", row
+            )
 
     from app.main import create_app
 

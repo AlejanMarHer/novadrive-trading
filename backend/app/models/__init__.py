@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     Date,
     DateTime,
     ForeignKey,
@@ -26,6 +27,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 Money = Numeric(18, 2)
 Rate = Numeric(10, 6)
+BigMoney = Numeric(22, 2)
+TS = DateTime(timezone=True)
 
 
 class Base(DeclarativeBase):
@@ -181,7 +184,7 @@ class AppParameter(Base):
     source: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(Text)
     verified_at: Mapped[date | None] = mapped_column(Date)
-    status: Mapped[str] = mapped_column(String(25))  # verificado | pendiente_verificar | sugerido | sin_valor
+    status: Mapped[str] = mapped_column(String(25))  # verificado | pendiente_verificar | sugerido | sin_valor | automatico
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
 
@@ -196,3 +199,244 @@ class AuditLog(Base):
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
     created_at: Mapped[datetime] = _created()
 
+
+def _updated() -> Mapped[datetime]:
+    return mapped_column(TS, server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+def _big_id() -> Mapped[int]:
+    return mapped_column(BigInteger, Identity(), primary_key=True)
+
+
+# ---------- Fase 2: datos de mercado ----------
+class SourceHealth(Base):
+    __tablename__ = "source_health"
+    key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(TS)
+    last_success_at: Mapped[datetime | None] = mapped_column(TS)
+    data_as_of: Mapped[date | None] = mapped_column(Date)
+    consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    updated_at: Mapped[datetime] = _updated()
+
+
+class MacroIndicator(Base):
+    __tablename__ = "macro_indicators"
+    __table_args__ = (UniqueConstraint("key", "as_of", "value", name="uq_macro_key_date_value"),)
+    id: Mapped[int] = _big_id()
+    key: Mapped[str] = mapped_column(String(40))
+    as_of: Mapped[date] = mapped_column(Date)
+    value: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    source: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    method: Mapped[str] = mapped_column(String(10))
+    created_at: Mapped[datetime] = _created()
+
+
+class CdtReferenceRate(Base):
+    """Promedios ponderados reportados a la SFC. No son ofertas."""
+    __tablename__ = "cdt_reference_rates"
+    __table_args__ = (UniqueConstraint("as_of", "scope", "entity_type", "entity_code", "term_key", name="uq_cdt_ref"),)
+    id: Mapped[int] = _big_id()
+    as_of: Mapped[date] = mapped_column(Date)
+    window_start: Mapped[date] = mapped_column(Date)
+    scope: Mapped[str] = mapped_column(String(10))
+    entity_type: Mapped[int] = mapped_column(Integer, default=0)
+    entity_code: Mapped[int] = mapped_column(Integer, default=0)
+    entity_name: Mapped[str | None] = mapped_column(String(200))
+    term_key: Mapped[str] = mapped_column(String(12))
+    rate_ea: Mapped[Decimal] = mapped_column(Rate)
+    amount_cop: Mapped[Decimal] = mapped_column(BigMoney)
+    source: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class LiquidityFund(Base):
+    __tablename__ = "liquidity_funds"
+    __table_args__ = (
+        UniqueConstraint(
+            "as_of", "entity_type", "entity_code", "fund_code", "compartment", "participation", name="uq_liquidity_fund"
+        ),
+    )
+    id: Mapped[int] = _big_id()
+    as_of: Mapped[date] = mapped_column(Date)
+    entity_type: Mapped[int] = mapped_column(Integer)
+    entity_code: Mapped[int] = mapped_column(Integer)
+    entity_name: Mapped[str] = mapped_column(String(250))
+    fund_code: Mapped[int] = mapped_column(Integer)
+    compartment: Mapped[int] = mapped_column(Integer)
+    participation: Mapped[int] = mapped_column(Integer)
+    name: Mapped[str] = mapped_column(String(300))
+    subtype: Mapped[str] = mapped_column(String(80))
+    fund_value_cop: Mapped[Decimal | None] = mapped_column(BigMoney)
+    investors: Mapped[int | None] = mapped_column(Integer)
+    return_monthly: Mapped[Decimal | None] = mapped_column(Rate)
+    return_semester: Mapped[Decimal | None] = mapped_column(Rate)
+    return_annual: Mapped[Decimal | None] = mapped_column(Rate)
+    source: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class RegulatedEntity(Base):
+    __tablename__ = "regulated_entities"
+    __table_args__ = (UniqueConstraint("entity_type", "entity_code", name="uq_regulated_entity"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    entity_type: Mapped[int] = mapped_column(Integer)
+    entity_code: Mapped[int] = mapped_column(Integer)
+    type_name: Mapped[str] = mapped_column(String(80))
+    display_name: Mapped[str] = mapped_column(String(160))
+    sfc_name: Mapped[str | None] = mapped_column(Text)
+    fogafin_name: Mapped[str | None] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(String(200))
+    sfc_supervised: Mapped[bool] = mapped_column(Boolean, default=False)
+    sfc_checked_at: Mapped[date | None] = mapped_column(Date)
+    fogafin_registered: Mapped[bool] = mapped_column(Boolean, default=False)
+    fogafin_registered_on: Mapped[date | None] = mapped_column(Date)
+    fogafin_checked_at: Mapped[date | None] = mapped_column(Date)
+    updated_at: Mapped[datetime] = _updated()
+
+
+class CdtOffer(Base):
+    """Oferta que el usuario consultó por su cuenta. No se edita: una tasa nueva es un registro nuevo."""
+    __tablename__ = "cdt_offers_manual"
+    __table_args__ = (Index("ix_cdt_offers_manual_user_id", "user_id"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    entity_name: Mapped[str] = mapped_column(String(160))
+    entity_type: Mapped[int | None] = mapped_column(Integer)
+    entity_code: Mapped[int | None] = mapped_column(Integer)
+    term_days: Mapped[int] = mapped_column(Integer)
+    rate_ea: Mapped[Decimal] = mapped_column(Rate)
+    min_amount: Mapped[Decimal | None] = mapped_column(Money)
+    payment: Mapped[str] = mapped_column(String(12), default="vencimiento")
+    observed_at: Mapped[date] = mapped_column(Date)
+    source: Mapped[str] = mapped_column(String(300))
+    source_url: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    method: Mapped[str] = mapped_column(String(10), default="manual")
+    archived_at: Mapped[datetime | None] = mapped_column(TS)
+    created_at: Mapped[datetime] = _created()
+
+
+# ---------- Fase 2: guías ----------
+class DecisionGuide(Base):
+    __tablename__ = "decision_guides"
+    __table_args__ = (Index("ix_decision_guides_user_id", "user_id"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    product_type: Mapped[str] = mapped_column(String(30))
+    template_version: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    subject: Mapped[dict] = mapped_column(JSONB)  # copia de la oferta o el fondo, con fuente y fecha
+    amount: Mapped[Decimal] = mapped_column(Money)
+    goal_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("goals.id", ondelete="SET NULL"))
+    status: Mapped[str] = mapped_column(String(12), default="en_curso")
+    current_step: Mapped[int] = mapped_column(Integer, default=1)
+    steps: Mapped[dict] = mapped_column(JSONB, default=dict)
+    reflection_until: Mapped[datetime | None] = mapped_column(TS)
+    position_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("portfolio_positions.id", ondelete="SET NULL"))
+    completed_at: Mapped[datetime | None] = mapped_column(TS)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class ComprehensionCheck(Base):
+    __tablename__ = "comprehension_checks"
+    __table_args__ = (Index("ix_comprehension_checks_guide_id", "guide_id"),)
+    id: Mapped[int] = _big_id()
+    guide_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("decision_guides.id", ondelete="CASCADE"))
+    question_key: Mapped[str] = mapped_column(String(60))
+    answer: Mapped[str] = mapped_column(String(60))
+    correct: Mapped[bool] = mapped_column(Boolean)
+    created_at: Mapped[datetime] = _created()
+
+
+# ---------- Fase 2: alertas ----------
+class AlertPreferences(Base):
+    __tablename__ = "alert_preferences"
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True)
+    telegram_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    daily_summary: Mapped[bool] = mapped_column(Boolean, default=True)
+    daily_summary_hour: Mapped[int] = mapped_column(Integer, default=8)
+    risk_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    follow_up_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    max_per_day: Mapped[int] = mapped_column(Integer, default=5)
+    updated_at: Mapped[datetime] = _updated()
+
+
+class Alert(Base):
+    __tablename__ = "alerts"
+    __table_args__ = (UniqueConstraint("user_id", "dedupe_key", name="uq_alert_dedupe"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    kind: Mapped[str] = mapped_column(String(12))
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    link: Mapped[str | None] = mapped_column(String(200))
+    source: Mapped[str | None] = mapped_column(Text)
+    data_as_of: Mapped[datetime | None] = mapped_column(TS)
+    dedupe_key: Mapped[str] = mapped_column(String(160))
+    read_at: Mapped[datetime | None] = mapped_column(TS)
+    created_at: Mapped[datetime] = _created()
+
+
+class AlertDelivery(Base):
+    __tablename__ = "alert_deliveries"
+    __table_args__ = (UniqueConstraint("alert_id", "channel", name="uq_delivery_alert_channel"),)
+    id: Mapped[int] = _big_id()
+    alert_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("alerts.id", ondelete="CASCADE"))
+    channel: Mapped[str] = mapped_column(String(12))
+    status: Mapped[str] = mapped_column(String(12))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    detail: Mapped[str | None] = mapped_column(Text)
+    provider_message_id: Mapped[str | None] = mapped_column(String(40))
+    sent_at: Mapped[datetime | None] = mapped_column(TS)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+# ---------- Fase 2: operación ----------
+class Job(Base):
+    __tablename__ = "job_queue"
+    __table_args__ = (
+        UniqueConstraint("dedupe_key", name="uq_job_dedupe"),
+        Index("ix_job_queue_status_run_after", "status", "run_after"),
+    )
+    id: Mapped[int] = _big_id()
+    kind: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict)
+    dedupe_key: Mapped[str] = mapped_column(String(160))
+    status: Mapped[str] = mapped_column(String(12), default="pendiente")
+    run_after: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=5)
+    locked_at: Mapped[datetime | None] = mapped_column(TS)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime | None] = mapped_column(TS)
+    created_at: Mapped[datetime] = _created()
+
+
+class JobRun(Base):
+    __tablename__ = "job_runs"
+    __table_args__ = (Index("ix_job_runs_started_at", "started_at"),)
+    id: Mapped[int] = _big_id()
+    job_id: Mapped[int | None] = mapped_column(BigInteger)
+    kind: Mapped[str] = mapped_column(String(40))
+    status: Mapped[str] = mapped_column(String(12))
+    detail: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(TS)
+    finished_at: Mapped[datetime | None] = mapped_column(TS)
+
+
+class BackupFile(Base):
+    __tablename__ = "backup_files"
+    id: Mapped[uuid.UUID] = _uuid()
+    pathname: Mapped[str | None] = mapped_column(String(200))
+    size_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    row_counts: Mapped[dict] = mapped_column(JSONB, default=dict)
+    status: Mapped[str] = mapped_column(String(12))
+    detail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
