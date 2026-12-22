@@ -19,5 +19,5 @@ La Fase 2 necesita actualizar fuentes, revisar avisos, enviar Telegram y guardar
 
 ## Consecuencias
 - Costo cero y nada que mantener encendido.
-- Los avisos pueden llegar hasta 30 minutos después de la hora elegida.
+- En el plan gratuito, Vercel reparte cada ejecución dentro de una ventana de 15 minutos: entre una y otra pueden pasar hasta unos 45, y ese es el retraso máximo normal de un aviso.
 - Un mensaje de Telegram se envía como máximo una vez: ante la duda queda «sin confirmar», no se repite.

@@ -50,7 +50,7 @@ function Preferences() {
       {check("follow_up_alerts", "Vencimientos, guías listas y revisiones del diario")}
       {check("risk_alerts", "Riesgos sobre lo que tengo registrado")}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field label="Hora del resumen" hint="Puede llegar unos minutos después.">
+        <Field label="Hora del resumen" hint="Puede llegar hasta 45 minutos después.">
           <Select value={p.daily_summary_hour} onChange={(e) => setP({ ...p, daily_summary_hour: Number(e.target.value) })}>
             {Array.from({ length: 18 }, (_, i) => i + 5).map((h) => <option key={h} value={h}>{hourLabel(h)}</option>)}
           </Select>
