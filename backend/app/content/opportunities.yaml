@@ -1,0 +1,46 @@
+# Textos de las oportunidades (sección 11). La puntuación ordena opciones de la misma clase; nunca es una probabilidad.
+version: 1
+
+categories:
+  prioritaria: {label: "Vale la pena mirarla primero", text: "Cumple muy bien los criterios de esta app. Eso no asegura que gane."}
+  interesante: {label: "Interesante", text: "Cumple bien la mayoría de los criterios."}
+  en_observacion: {label: "En observación", text: "Tiene puntos a favor y en contra. Conviene mirarla con calma."}
+  no_prioritaria: {label: "No es prioridad", text: "Hoy hay varios criterios que no cumple bien."}
+
+criteria:
+  rentabilidad: {label: "Lo que ha dejado después de costos e inflación", good: "ha dejado una buena ganancia real en períodos largos", bad: "ha dejado poca ganancia real"}
+  riesgo: {label: "Riesgo", good: "sus caídas han sido moderadas para su clase", bad: "ha tenido caídas fuertes"}
+  fundamentales: {label: "Salud del negocio y precio", good: "sus cuentas se ven sólidas para su precio", bad: "sus cuentas o su precio no convencen"}
+  tendencia: {label: "Tendencia", good: "su precio viene en ascenso en el último año", bad: "su precio viene débil en el último año"}
+  liquidez: {label: "Facilidad para vender", good: "es fácil de vender", bad: "tarda o cuesta venderla"}
+  costos: {label: "Costos", good: "cuesta poco mantenerla", bad: "sus costos o impuestos pesan"}
+  fuentes: {label: "Calidad de los datos", good: "hay historia larga y datos al día", bad: "hay poca historia o datos viejos"}
+
+confidence:
+  alta: "Evidencia sólida: casi todos los criterios se pudieron medir."
+  media: "Evidencia media: faltan algunos criterios por medir."
+  baja: "Evidencia limitada: varios criterios no se pudieron medir."
+
+excluded:
+  sin_datos: "Todavía no hay datos suficientes para evaluarlo."
+  desactualizado: "Su información está desactualizada."
+  iliquido: "Se negocia muy poco: podría ser difícil venderlo a buen precio."
+  no_vigilada: "No pudimos comprobar que la entidad esté vigilada."
+  alarma: "Los datos registrados tienen señales de alarma."
+  semaforo: "Tu semáforo todavía no permite este tipo de producto. Puedes explorarlo para aprender."
+  perfil: "Tu perfil de riesgo actual no incluye este tipo de producto."
+  sin_diagnostico: "Primero completa tu diagnóstico para saber si encaja contigo."
+
+classes:
+  cdt: "CDT que registraste"
+  etf: "ETF"
+  accion: "Acciones"
+
+asset_categories:
+  mundo: "Empresas de todo el mundo"
+  eeuu: "Empresas de Estados Unidos"
+  internacional: "Empresas de fuera de Estados Unidos"
+  emergentes: "Países emergentes"
+  bonos: "Bonos de Estados Unidos"
+  tecnologia: "Empresas de tecnología y crecimiento"
+  empresa: "Una sola empresa"

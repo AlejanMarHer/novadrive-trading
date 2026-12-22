@@ -1,7 +1,7 @@
 # Guía de Decisión Paso a Paso (sección 5). Contenido versionado y separado del código.
 # Reglas: lenguaje simple, sin presión y sin prometer resultados. Los valores entre llaves los pone el motor.
 # Si cambias una pregunta o un paso, sube `version`.
-version: 1
+version: 2
 
 steps:
   1: "¿Qué es esto?"
@@ -128,8 +128,69 @@ products:
       - "Haz el aporte tú mismo desde el canal oficial de la entidad. Nunca envíes dinero a la cuenta de una persona."
       - "Guarda el comprobante y anota el valor de la unidad de ese día."
       - "Vuelve aquí y registra el monto y la fecha."
+  etf:
+    name: "ETF"
+    what:
+      - "Un ETF es una canasta de inversiones que se compra y se vende en la bolsa, como si fuera una acción."
+      - "«{nombre}» ({simbolo}) reúne {que_tiene}. Con una sola compra quedas con un pedacito de todas."
+      - "En este caso pondrías {monto} a través de {entidad}. El ETF está en dólares, así que tus pesos se cambian al entrar y al salir."
+      - "Su precio sube y baja todos los días. No tiene una tasa pactada ni una fecha en la que te devuelvan el dinero."
+      - "Solo tiene sentido para dinero que no vas a necesitar en 5 años o más."
+    analogy: "Es como comprar una canasta de mercado ya armada en vez de escoger un solo producto: si una fruta sale mala, no se daña toda la compra. Pero si sube o baja el precio de todo el mercado, tu canasta también."
+    glossary: [etf, diversificacion, riesgo_cambiario, maxima_caida]
+    lockup: "Puedes vender cualquier día que abra la bolsa y el dinero tarda unos días en llegar. El problema no es que quede bloqueado: es que, si lo necesitas en medio de una caída, venderías perdiendo."
+    worst: "En pesos, su mayor caída fue de {caida_pct}, entre el {caida_desde} y el {caida_hasta}. Sobre tu monto habría sido ver {caida_cop} menos en tu cuenta."
+    risks:
+      - title: "Caídas fuertes y largas"
+        text: "Ya cayó {caida_pct} una vez y podría caer más. Recuperarse puede tardar años. Si vendes por miedo en ese momento, la pérdida queda en firme."
+      - title: "El dólar"
+        text: "Tu dinero queda en dólares. Si el dólar baja, tu saldo en pesos baja aunque el ETF siga igual. También puede pasar al revés."
+      - title: "Costos e impuestos que no se ven"
+        text: "Entre comisiones, cambio de moneda, custodia e impuestos se va una parte. En montos pequeños, una comisión fija puede comerse la ganancia de varios años."
+    invalidation:
+      - "Vas a necesitar este dinero antes de 5 años."
+      - "Tu semáforo deja de estar en verde o tienes que usar tu fondo de emergencia."
+      - "El ETF cambia el índice que sigue, sube mucho su costo anual o anuncia que se cierra."
+      - "La entidad deja de aparecer como vigilada por la Superintendencia Financiera."
+    questions:
+      - key: caida
+        text: "Al año de invertir, tu ETF vale bastante menos de lo que pusiste. ¿Qué significa?"
+        options:
+          a: "Que te estafaron"
+          b: "Que es algo que puede pasar en este tipo de inversión y por eso el plazo es largo"
+          c: "Que la entidad te debe devolver la diferencia"
+        correct: b
+        explain: "Nadie te asegura el valor de un ETF. Las caídas son parte del camino. Por eso solo se usa dinero que puedes dejar quieto varios años."
+      - key: dolar
+        text: "Si el ETF no cambia de precio, pero el dólar baja, ¿qué pasa con tu saldo en pesos?"
+        options:
+          a: "Baja"
+          b: "Sube"
+          c: "No cambia"
+        correct: a
+        explain: "El ETF está en dólares. Cada dólar valdría menos pesos, así que tu saldo en pesos sería menor aunque el precio del ETF siga igual."
+      - key: seguro
+        text: "¿El seguro de Fogafín te cubre si el ETF pierde valor?"
+        options:
+          a: "Sí, hasta el tope"
+          b: "Sí, pero solo el primer año"
+          c: "No: un ETF no es un depósito"
+        correct: c
+        explain: "El seguro protege cuentas y CDT en entidades inscritas. En un ETF eres dueño de una parte de la canasta y asumes lo que pase con su precio."
+    instructions:
+      - "Confirma en la comisionista o el banco que ofrecen este ETF exacto ({simbolo}) y cómo se compra: en la bolsa de Estados Unidos o por el mercado global de la Bolsa de Colombia."
+      - "Pide por escrito todos los costos: comisión de compra y de venta, mínimo por operación, diferencia al cambiar pesos por dólares, custodia y costo por retirar."
+      - "Compara al menos dos entidades. Si los costos son distintos a los que escribiste, vuelve al paso 4 y corrígelos."
+      - "Verifica que la entidad esté vigilada por la Superintendencia Financiera."
+      - "Considera empezar con un monto pequeño para conocer el proceso."
+      - "Haz la inversión tú mismo desde el canal oficial. Nunca envíes dinero a la cuenta de una persona ni prestes tus claves."
+      - "Guarda el comprobante: monto en pesos, número de unidades, precio en dólares y tasa de cambio. Los vas a necesitar para tu declaración de renta."
+      - "Vuelve aquí y registra el monto y las unidades. La app seguirá su valor en pesos."
 
 data_labels:
+  precio: "Último precio de cierre del ETF"
+  historia: "Historia del ETF, en pesos"
+  trm: "TRM (pesos por dólar)"
   oferta: "La tasa que registraste de {entidad}"
   promedio: "Promedio oficial para {plazo_texto}"
   vigiladas: "Lista de entidades vigiladas"
@@ -145,6 +206,10 @@ reasons:
   pierde_inflacion: "Después de impuestos te dejaría {neta} al año, menos que la inflación actual ({inflacion}): perderías poder de compra."
   fondo_historia: "En los últimos años, quien estuvo {plazo} días en este fondo ganó normalmente {base} (antes de impuestos)."
   fondo_tamano: "El fondo maneja {valor_fondo} y tiene {n} inversionistas."
+  etf_historia: "En los períodos de 5 años que ya pasaron, lo normal fue que {monto} cambiaran {base} en pesos, antes de costos e impuestos. Lo que pasó antes no asegura lo que viene."
+  etf_perdedoras: "De todos esos períodos de 5 años, {perdedoras} terminaron en pérdida."
+  etf_amplio: "Es un ETF amplio: reparte el dinero en vez de depender de una sola empresa o sector."
+  etf_costo: "Su costo anual propio es de {costo_etf}. Ya viene descontado del precio."
 
 checks:
   sin_diagnostico: "Todavía no tienes un diagnóstico financiero. Complétalo para saber si esto encaja contigo."
@@ -166,6 +231,27 @@ checks:
   horizonte_fondo_largo: "Tu objetivo «{nombre}» está a más de 5 años. Un fondo de liquidez es tranquilo, pero puede quedarse corto frente a la inflación en tanto tiempo."
   minimo: "La entidad pide mínimo {minimo} para esta tasa y tu monto es {monto}."
   dolar_ok: "Es en pesos: no te expone al dólar."
+  semaforo_no_verde: "Un ETF solo encaja con el semáforo en verde: fondo de emergencia completo, sin deudas caras y con un objetivo de largo plazo."
+  lecciones_pendientes: "Antes de seguir, completa en Aprender: {lecciones}. Son unos minutos y te ahorran sorpresas."
+  lecciones_ok: "Ya completaste las lecciones de ETF y de riesgo."
+  etf_activo_ok: "No supera tu límite por producto."
+  etf_activo_excede: "Con {monto} superarías tu límite por producto ({limite}). Lo máximo coherente con tus límites es {maximo}."
+  etf_categoria_ok: "No supera tu límite para lo que sube y baja."
+  etf_categoria_excede: "Con {monto} superarías tu límite por categoría ({limite}). Lo máximo coherente con tus límites es {maximo}."
+  etf_usd_ok: "No supera tu límite en dólares."
+  etf_usd_excede: "Ya tienes {actual} ligados al dólar. Con {monto} superarías tu límite en dólares ({limite}). Lo máximo coherente con tus límites es {maximo}."
+  etf_perdida_ok: "Si se repitiera su peor caída, la pérdida seguiría dentro de lo que dijiste que puedes tolerar."
+  etf_perdida_excede: "Si se repitiera su peor caída, perderías más de lo que dijiste que toleras ({limite} de todo lo invertido). Lo máximo coherente con tus límites es {maximo}."
+  etf_perfil_ok: "Cabe en la parte que tu diagnóstico propone para ETF."
+  etf_perfil_excede: "Pasa la parte que tu diagnóstico propone para ETF (hasta {limite} de lo destinado a más de 5 años). Lo máximo coherente es {maximo}."
+  etf_sin_objetivo: "Un ETF necesita un objetivo a más de 5 años. Regístralo en tu diagnóstico y empieza la guía eligiéndolo."
+  etf_horizonte_ok: "Tu objetivo «{nombre}» es el {fecha}: hay tiempo para esperar si hay caídas."
+  etf_horizonte_no: "Este producto es para 5 años o más y tu objetivo «{nombre}» es el {fecha}. Para ese plazo sirven mejor la liquidez y la renta fija."
+  dolar_etf: "Sí te expone al dólar: tu saldo en pesos subirá y bajará con la tasa de cambio."
+
+notes:
+  etf_supuestos: "Es lo que pasó de verdad en períodos de 5 años entre el {desde} y el {hasta}, en pesos y con dividendos: el peor 5 %, lo normal y el mejor 5 %. No es un pronóstico. Se restan los costos que escribiste, los impuestos estimados y la inflación de hoy."
+  etf_faltan_costos: "Escribe en el paso 4 los costos que te cobraría {entidad}. Sin eso los números no estarían completos."
 
 safety:
   vigilada_si: "{entidad} aparece en la lista oficial de entidades vigiladas (revisado el {fecha})."
@@ -177,6 +263,9 @@ safety:
   cobertura_si: "Con esto tendrías {total} en {entidad}, dentro de los {cobertura} que cubre el seguro."
   cobertura_no: "Con esto tendrías {total} en {entidad}: {exceso} quedarían sin seguro. Baja el monto o reparte entre entidades."
   fondo_sin_seguro: "Un fondo no es un depósito: no cuentes con el seguro de Fogafín."
+  etf_sin_seguro: "Un ETF no es un depósito: ni Fogafín ni la entidad te devuelven lo que baje de precio."
+  etf_impuestos: "En Colombia debes declarar lo que tengas en el exterior y lo que ganes al vender. Usamos {ganancia_ocasional} como estimado para ventas después de 2 años. Confírmalo con un contador."
+  etf_dividendos: "Estados Unidos suele retener {retencion} de los dividendos. Si algún día acumulas un monto alto, pregunta también por el impuesto de sucesiones de ese país."
   sin_senales: "No encontramos señales de alerta en los datos que registraste."
 
 confirmations:
@@ -188,6 +277,11 @@ confirmations:
     verifique_sfc: "Entré a la página de la Superintendencia Financiera y verifiqué la entidad"
     sin_promesas: "Nadie me prometió ganancias altas y seguras, ni me presionó para decidir rápido, ni me ofreció ganar por traer personas"
     costos: "Leí la ficha técnica e identifiqué la comisión, el pacto de permanencia y la retención en la fuente"
+  etf:
+    verifique_sfc: "Entré a la página de la Superintendencia Financiera y verifiqué la entidad"
+    sin_promesas: "Nadie me prometió ganancias altas y seguras, ni me presionó para decidir rápido, ni me ofreció ganar por traer personas"
+    costos: "Identifiqué todos los costos: comisión, cambio de moneda, custodia, costo anual del ETF e impuestos"
+    largo_plazo: "Este dinero no lo voy a necesitar en 5 años o más, y sé que puedo ver pérdidas grandes en el camino"
 
 fraud:
   no_vigilada: "La entidad no aparece en la lista oficial de vigiladas."
@@ -205,3 +299,6 @@ journal:
   fondo_liquidez:
     why: "Seguí la guía paso a paso. {razon}"
     expected: "Una ganancia variable y poder retirar cuando lo necesite. En el pasado, en {plazo} días lo normal fue {base} antes de impuestos."
+  etf:
+    why: "Seguí la guía paso a paso. {razon}"
+    expected: "Mantenerlo 5 años o más. En períodos así, lo normal fue {base} en pesos antes de costos e impuestos, y {perdedoras} de las veces hubo pérdida. Puedo ver caídas de {caida_pct} o más en el camino."

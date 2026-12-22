@@ -35,6 +35,7 @@ class ProfileOut(ORM):
     diagnostic_review_months: int
     reflection_hours: int
     reflection_hours_speculative: int
+    ai_enabled_at: datetime | None
 
 
 class ProfileUpdate(BaseModel):
@@ -223,6 +224,8 @@ class PositionOut(ORM):
     current_value_date: date | None
     status: str
     notes: str | None
+    asset_id: uuid.UUID | None
+    units: Decimal | None
 
 
 class JournalIn(BaseModel):
@@ -336,15 +339,27 @@ class FraudCheckIn(BaseModel):
     text: str = Field(default="", max_length=4000)
 
 
-# ---------- Fase 2: guías ----------
+# ---------- Fases 2 y 3: guías ----------
+class EtfCostsIn(BaseModel):
+    """Fracciones: 0.01 = 1 %. Los consulta la persona en su plataforma."""
+
+    model_config = ConfigDict(extra="forbid")
+    commission: float = Field(ge=0, le=0.1, description="Comisión al comprar y al vender")
+    fx_spread: float = Field(ge=0, le=0.1, description="Diferencia frente a la TRM al cambiar pesos por dólares, y al revés")
+    custody_year: float = Field(ge=0, le=0.1, description="Custodia o administración al año")
+
+
 class GuideIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    product_type: Literal["cdt", "fondo_liquidez"]
+    product_type: Literal["cdt", "fondo_liquidez", "etf"]
     amount: Decimal = Field(gt=0, le=Decimal("1e13"), max_digits=18, decimal_places=2)
     offer_id: uuid.UUID | None = None
     fund_id: int | None = None
     goal_id: uuid.UUID | None = None
     horizon_days: int = Field(default=180, ge=30, le=365)
+    asset_id: uuid.UUID | None = None
+    entity_id: uuid.UUID | None = Field(default=None, description="Comisionista o banco donde se haría (solo ETF)")
+    costs: EtfCostsIn | None = None
 
 
 class GuideStepIn(BaseModel):
@@ -362,6 +377,8 @@ class GuideRefreshIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     amount: Decimal | None = Field(default=None, gt=0, le=Decimal("1e13"), max_digits=18, decimal_places=2)
     offer_id: uuid.UUID | None = None
+    entity_id: uuid.UUID | None = None
+    costs: EtfCostsIn | None = None
 
 
 class GuideRegisterIn(BaseModel):
@@ -370,6 +387,7 @@ class GuideRegisterIn(BaseModel):
     start_date: date
     rate_ea: Decimal | None = Field(default=None, gt=0, lt=2)
     term_days: int | None = Field(default=None, ge=1, le=3650)
+    units: Decimal | None = Field(default=None, gt=0, le=Decimal("1e9"), max_digits=20, decimal_places=8)
     receipt: str | None = Field(default=None, max_length=200)
     why: str | None = Field(default=None, max_length=2000)
 
@@ -381,4 +399,28 @@ class AlertPreferencesIO(ORM):
     daily_summary_hour: int = Field(ge=5, le=22)
     risk_alerts: bool
     follow_up_alerts: bool
+    opportunity_alerts: bool = False
     max_per_day: int = Field(ge=1, le=20)
+
+
+# ---------- Fase 3 ----------
+class LessonAnswersIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    answers: dict[str, str] = Field(max_length=10)
+
+
+class StockIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    symbol: str = Field(min_length=1, max_length=10, pattern=r"^[A-Za-z][A-Za-z0-9.\-]*$")
+
+
+class AiSettingsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+    paid_project: bool = Field(default=False, description="La persona confirma que la clave es de un proyecto con facturación")
+
+
+class ExplainIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    kind: Literal["diagnostico", "activo", "guia"]
+    ref: str | None = Field(default=None, max_length=60)

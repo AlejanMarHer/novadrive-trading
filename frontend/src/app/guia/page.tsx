@@ -4,10 +4,11 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { CheckRow, FreshBadge, SourceLine } from "@/components/market";
+import { ExplainSimple } from "@/components/ExplainSimple";
 import { Term } from "@/components/Term";
 import { Badge, Button, Card, ErrorBox, Field, Loading, MoneyInput, Notice, PctInput, TextArea, TextInput } from "@/components/ui";
 import { ApiError, post, useApi } from "@/lib/api";
-import { formatCOP, formatDate, formatDateTime, formatPct, localToday } from "@/lib/format";
+import { formatCOP, formatDate, formatDateTime, formatPct, localToday, parseMoney } from "@/lib/format";
 import type { Comparison, Freshness, Guide, GuideCheck, GuideStep, GuideSummary, Outcome } from "@/lib/types";
 
 type Act = (path: string, body: unknown) => Promise<boolean>;
@@ -49,7 +50,9 @@ function Why({ g, c, act, busy, done }: StepProps) {
               {fresh ? "Usar la oferta que registré después" : "Actualizar datos"}
             </Button>
           )}
-          <Link href="/renta-fija" className="inline-flex min-h-11 items-center text-sm text-teal-800 underline">Ir a Renta fija</Link>
+          {g.product_type === "etf"
+            ? <Link href="/configuracion#fuentes" className="inline-flex min-h-11 items-center text-sm text-teal-800 underline">Ver las fuentes</Link>
+            : <Link href="/renta-fija" className="inline-flex min-h-11 items-center text-sm text-teal-800 underline">Ir a Renta fija</Link>}
         </div>
       )}
     </div>
@@ -77,12 +80,34 @@ function Fit({ g, c, act, busy, done }: StepProps) {
   );
 }
 
-type Scenario = Outcome & { key: string; inflation: number | null };
+type Scenario = Outcome & { key: string; inflation: number | null; costs?: number };
 const SCENARIO: Record<string, string> = { pesimista: "Si va mal", base: "Lo esperado", optimista: "Si va bien" };
 
-function Numbers({ g, c }: StepProps) {
+interface EtfCosts { commission: number | null; fx_spread: number | null; custody_year: number | null }
+
+function CostsForm({ g, c, act, busy }: StepProps) {
+  const [f, setF] = useState<EtfCosts>(c.costs ?? { commission: null, fx_spread: null, custody_year: null });
+  const ready = f.commission !== null && f.fx_spread !== null && f.custody_year !== null;
+  return (
+    <div className="space-y-3 rounded-xl bg-slate-50 p-3">
+      <p className="text-sm font-medium">Costos de {g.subject.entity_name}</p>
+      <p className="text-sm text-slate-600">Pídelos a la entidad o búscalos en su página de tarifas. Si uno no aplica, escribe 0.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Comisión por operación" hint="Se cobra al entrar y al salir."><PctInput value={f.commission} onChange={(commission) => setF({ ...f, commission })} /></Field>
+        <Field label="Cambio de moneda" hint="Cuánto se aparta de la TRM."><PctInput value={f.fx_spread} onChange={(fx_spread) => setF({ ...f, fx_spread })} /></Field>
+        <Field label="Custodia al año"><PctInput value={f.custody_year} onChange={(custody_year) => setF({ ...f, custody_year })} /></Field>
+      </div>
+      <Button variant="secondary" disabled={busy || !ready} onClick={() => act("refresh", { costs: f })}>Calcular con estos costos</Button>
+    </div>
+  );
+}
+
+function Numbers(p: StepProps) {
+  const { g, c, done } = p;
+  const etf = g.product_type === "etf";
   return (
     <div className="space-y-4">
+      {etf && !done && <CostsForm {...p} />}
       <div className="grid gap-3 sm:grid-cols-3">
         {c.scenarios.map((s: Scenario) => (
           <div key={s.key} className={`rounded-xl border p-3 text-sm ${s.key === "base" ? "border-teal-300 bg-teal-50" : "border-slate-200"}`}>
@@ -91,8 +116,9 @@ function Numbers({ g, c }: StepProps) {
             <p className="text-lg font-semibold tabular-nums">{formatCOP(s.final_amount)}</p>
             <dl className="mt-1 space-y-0.5 text-slate-700">
               <div className="flex justify-between"><dt>Pones</dt><dd className="tabular-nums">{formatCOP(s.capital)}</dd></div>
-              <div className="flex justify-between"><dt>Rendimiento</dt><dd className="tabular-nums">{formatCOP(s.gross_interest)}</dd></div>
-              <div className="flex justify-between"><dt>Retención</dt><dd className="tabular-nums">{s.withholding ? `-${formatCOP(s.withholding)}` : "$0"}</dd></div>
+              <div className="flex justify-between"><dt>{etf ? "Cambio de valor" : "Rendimiento"}</dt><dd className="tabular-nums">{formatCOP(s.gross_interest)}</dd></div>
+              {etf && <div className="flex justify-between"><dt>Costos</dt><dd className="tabular-nums">{s.costs ? `-${formatCOP(s.costs)}` : "$0"}</dd></div>}
+              <div className="flex justify-between"><dt>{etf ? "Impuestos" : "Retención"}</dt><dd className="tabular-nums">{s.withholding ? `-${formatCOP(s.withholding)}` : "$0"}</dd></div>
               {s.gmf > 0 && <div className="flex justify-between"><dt>4x1000</dt><dd className="tabular-nums">-{formatCOP(s.gmf)}</dd></div>}
               <div className="flex justify-between font-medium"><dt>Ganancia</dt><dd className="tabular-nums">{formatCOP(s.net_gain)}</dd></div>
               {s.real_gain !== null && (
@@ -111,7 +137,8 @@ function Numbers({ g, c }: StepProps) {
         <Notice><strong className="block">¿Cuándo puedes sacar el dinero?</strong>{c.lockup}</Notice>
       </div>
       {c.max_amount !== null && <p className="text-sm text-slate-700">Monto máximo coherente con tu diagnóstico y tus límites: <strong>{formatCOP(c.max_amount)}</strong>.</p>}
-      {c.unverified_taxes.length > 0 && <p className="text-xs text-slate-500">Impuestos estimados ({formatPct(c.withholding_rate)} de retención sobre lo que ganas). Confírmalos con la entidad o un contador.</p>}
+      {c.unverified_taxes.length > 0 && <p className="text-xs text-slate-500">Impuestos estimados ({formatPct(c.withholding_rate)} {etf ? "sobre la ganancia al vender" : "de retención sobre lo que ganas"}). Confírmalos con la entidad o un contador.</p>}
+      <ExplainSimple kind="guia" refId={g.id} />
     </div>
   );
 }
@@ -239,25 +266,29 @@ function HowTo({ g, c, act, busy, done }: StepProps) {
 function Register({ g, c, act, busy, done }: StepProps) {
   const d = c.defaults;
   const cdt = g.product_type === "cdt";
+  const etf = g.product_type === "etf";
+  const [units, setUnits] = useState("");
+  const parsedUnits = parseMoney(units);
   const [f, setF] = useState({ amount: d.amount as number | null, rate_ea: d.rate_ea as number | null, term_days: String(d.term_days ?? ""), start_date: localToday(), receipt: "", why: "" });
   if (done)
-    return <p>Inversión registrada. La encuentras en <Link href="/portafolio" className="text-teal-800 underline">tu portafolio</Link>, con su entrada en el diario. Te avisaremos antes del vencimiento y te recordaremos revisarla a los 3, 6 y 12 meses.</p>;
+    return <p>Inversión registrada. La encuentras en <Link href="/portafolio" className="text-teal-800 underline">tu portafolio</Link>, con su entrada en el diario. {cdt && "Te avisaremos antes del vencimiento. "}Te recordaremos revisarla a los 3, 6 y 12 meses.</p>;
   return (
     <form
       className="grid gap-3 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
-        act("register", { amount: f.amount, start_date: f.start_date, rate_ea: cdt ? f.rate_ea : null, term_days: cdt ? Number(f.term_days) : null, receipt: f.receipt || null, why: f.why || null });
+        act("register", { amount: f.amount, start_date: f.start_date, rate_ea: cdt ? f.rate_ea : null, term_days: cdt ? Number(f.term_days) : null, units: etf ? parsedUnits : null, receipt: f.receipt || null, why: f.why || null });
       }}
     >
       <p className="text-sm text-slate-600 sm:col-span-2">Escribe lo que pactaste de verdad, aunque sea distinto a lo que habías comparado.</p>
-      <Field label="Monto que invertiste"><MoneyInput value={f.amount} onChange={(amount) => setF({ ...f, amount })} /></Field>
+      <Field label={etf ? "Monto total en pesos" : "Monto que invertiste"} hint={etf ? "Lo que salió de tu cuenta, con comisiones." : undefined}><MoneyInput value={f.amount} onChange={(amount) => setF({ ...f, amount })} /></Field>
       <Field label="Fecha"><TextInput type="date" required max={localToday()} value={f.start_date} onChange={(e) => setF({ ...f, start_date: e.target.value })} /></Field>
       {cdt && <Field label="Tasa EA pactada"><PctInput value={f.rate_ea} onChange={(rate_ea) => setF({ ...f, rate_ea })} /></Field>}
       {cdt && <Field label="Plazo en días"><TextInput type="number" min={1} max={3650} required value={f.term_days} onChange={(e) => setF({ ...f, term_days: e.target.value })} /></Field>}
+      {etf && <Field label="Unidades que recibiste" hint="Puede tener decimales, por ejemplo 1,25."><TextInput inputMode="decimal" required value={units} onChange={(e) => setUnits(e.target.value)} /></Field>}
       <Field label="Número de constancia (opcional)"><TextInput value={f.receipt} maxLength={200} onChange={(e) => setF({ ...f, receipt: e.target.value })} /></Field>
       <div className="sm:col-span-2"><Field label="¿Por qué lo decidiste? (opcional)" hint="Queda en tu diario para compararlo después."><TextArea value={f.why} maxLength={2000} onChange={(e) => setF({ ...f, why: e.target.value })} /></Field></div>
-      <div className="sm:col-span-2"><Button type="submit" disabled={busy || !f.amount || (cdt && !f.rate_ea)}>Registrar mi inversión</Button></div>
+      <div className="sm:col-span-2"><Button type="submit" disabled={busy || !f.amount || (cdt && !f.rate_ea) || (etf && !parsedUnits)}>Registrar mi inversión</Button></div>
     </form>
   );
 }
@@ -365,7 +396,7 @@ function GuideList() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">Mis guías paso a paso</h1>
-        <p className="text-sm text-slate-600">Diez pasos para entender una inversión antes de decidir. Se empiezan desde Renta fija.</p>
+        <p className="text-sm text-slate-600">Diez pasos para entender una inversión antes de decidir. Se empiezan desde Renta fija o desde Oportunidades.</p>
       </div>
       <ErrorBox error={list.error} onRetry={list.reload} />
       {list.loading && !list.data && <Loading />}

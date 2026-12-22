@@ -71,6 +71,8 @@ def test_sin_lenguaje_de_urgencia():
     checked = 0
     for f in _files():
         checked += 1
+        if f.name == "validator.py":  # es la lista con la que se rechazan esas frases en las respuestas de la IA
+            continue
         text = _norm(f.read_text(encoding="utf-8"))
         for phrase in URGENCY:
             if re.search(r"\b" + re.escape(phrase) + r"\b", text):

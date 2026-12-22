@@ -12,13 +12,14 @@ import { Loading, Notice } from "./ui";
 export const DISCLAIMER =
   "Esta herramienta es de apoyo personal para tomar decisiones informadas. No es asesoría financiera profesional ni reemplaza a un asesor certificado. La decisión final y su ejecución son del usuario. Las rentabilidades pasadas no garantizan rentabilidades futuras.";
 
-const NAV = [
+const NAV: { href: string; label: string; short?: string; icon: string; header?: boolean }[] = [
   { href: "/", label: "Inicio", icon: "⌂" },
   { href: "/diagnostico", label: "Diagnóstico", icon: "◎" },
   { href: "/renta-fija", label: "Renta fija", icon: "％" },
+  { href: "/oportunidades", label: "Oportunidades", short: "Explorar", icon: "◇" },
   { href: "/portafolio", label: "Portafolio", icon: "▦" },
   { href: "/aprender", label: "Aprender", icon: "✎" },
-  { href: "/configuracion", label: "Ajustes", icon: "⚙" },
+  { href: "/configuracion", label: "Ajustes", icon: "⚙", header: true }, // en móvil va arriba: abajo solo caben seis
 ];
 
 export function Disclaimer() {
@@ -85,7 +86,7 @@ function ReadyShell({ children, pathname }: { children: ReactNode; pathname: str
               <Link
                 key={n.href}
                 href={n.href}
-                className={`rounded-lg px-3 py-2 text-sm ${active(n.href) ? "bg-teal-50 font-medium text-teal-900" : "text-slate-600 hover:bg-slate-50"}`}
+                className={`rounded-lg px-2.5 py-2 text-sm ${active(n.href) ? "bg-teal-50 font-medium text-teal-900" : "text-slate-600 hover:bg-slate-50"}`}
               >
                 {n.label}
               </Link>
@@ -102,6 +103,9 @@ function ReadyShell({ children, pathname }: { children: ReactNode; pathname: str
                   {unread}
                 </span>
               )}
+            </Link>
+            <Link href="/configuracion" aria-label="Ajustes" className={`inline-flex min-h-11 min-w-11 items-center justify-center text-lg lg:hidden ${active("/configuracion") ? "text-teal-800" : "text-slate-500"}`}>
+              <span aria-hidden>⚙</span>
             </Link>
             <button onClick={signOut} className="min-h-11 px-2 text-sm text-slate-500 hover:text-slate-800">
               Salir
@@ -121,7 +125,7 @@ function ReadyShell({ children, pathname }: { children: ReactNode; pathname: str
           <Disclaimer />
         </div>
         <nav className="grid grid-cols-6 border-t border-slate-100 lg:hidden" aria-label="Principal móvil">
-          {NAV.map((n) => (
+          {NAV.filter((n) => !n.header).map((n) => (
             <Link
               key={n.href}
               href={n.href}
@@ -130,7 +134,7 @@ function ReadyShell({ children, pathname }: { children: ReactNode; pathname: str
               <span className="text-lg leading-none" aria-hidden>
                 {n.icon}
               </span>
-              {n.label}
+              {n.short ?? n.label}
             </Link>
           ))}
         </nav>

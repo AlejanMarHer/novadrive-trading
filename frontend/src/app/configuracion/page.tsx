@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Term } from "@/components/Term";
 import { Badge, Button, Card, ErrorBox, Field, Loading, Money, MoneyInput, Notice, PctInput, Select, TextArea, TextInput } from "@/components/ui";
-import { BackupsSection, SourcesSection, SystemSection, TelegramSection } from "@/components/SystemSections";
+import { BackupsSection, ServicesSection, SourcesSection, SystemSection, TelegramSection } from "@/components/SystemSections";
 import { ApiError, put, useApi } from "@/lib/api";
 import { signOut } from "@/lib/auth";
 import { formatDate, formatPct, localToday } from "@/lib/format";
@@ -310,6 +310,7 @@ function Settings() {
         </div>
       </Card>
       <TelegramSection />
+      <ServicesSection />
       <SourcesSection status={status.data} reload={status.reload} />
       <BackupsSection configured={status.data?.backups_configured ?? true} />
       <SystemSection status={status.data} error={status.error} reload={status.reload} />

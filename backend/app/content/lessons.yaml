@@ -1,0 +1,202 @@
+# Ruta de aprendizaje (sección 6): 8 lecciones de unos 5 minutos. Contenido versionado.
+# Los valores entre llaves los calcula `education/lessons.py` con los montos de la persona; nunca se escriben aquí.
+version: 1
+lessons:
+  - key: fondo_emergencia
+    title: "Tu fondo de emergencia"
+    summary: "Por qué va antes que cualquier inversión y cuánto necesitas."
+    paragraphs:
+      - "Un fondo de emergencia es dinero guardado para lo que no se puede planear: quedarte sin trabajo, una urgencia médica o un daño en la casa."
+      - "Va primero porque evita dos problemas caros: endeudarte con una tarjeta y tener que sacar una inversión en el peor momento."
+      - "Se guarda en un lugar tranquilo y fácil de retirar, como una cuenta de ahorros remunerada o un fondo de liquidez. No se pone en algo que suba y baje ni que quede amarrado."
+      - "Lo común es guardar entre 3 y 12 meses de gastos esenciales. Si tus ingresos cambian mucho de un mes a otro, conviene acercarse a los 12."
+    example: "Con gastos esenciales de {gastos} al mes, {meses} meses son {meta}. No hay que juntarlo de una vez: guardar una parte cada mes también cuenta."
+    glossary: [fondo_emergencia, liquidez]
+    quiz:
+      - key: donde
+        text: "¿Dónde conviene guardar el fondo de emergencia?"
+        options: {a: "En un CDT a un año, porque paga más", b: "En un lugar seguro de donde lo puedas sacar rápido", c: "En acciones, para que crezca"}
+        correct: b
+        explain: "Una emergencia no espera a que venza un CDT ni a que una acción se recupere. Aquí importa más poder usar el dinero que ganar un poco más."
+      - key: orden
+        text: "Todavía no tienes fondo y te ofrecen una inversión muy buena. ¿Qué va primero?"
+        options: {a: "El fondo de emergencia", b: "La inversión, y el fondo después", c: "Pedir prestado para hacer las dos cosas"}
+        correct: a
+        explain: "Sin fondo, cualquier imprevisto te obligaría a deshacer la inversión, quizá perdiendo dinero. Primero la base."
+
+  - key: interes_compuesto
+    title: "Interés compuesto"
+    summary: "Cómo el tiempo trabaja a tu favor en el ahorro y en tu contra en las deudas."
+    paragraphs:
+      - "El interés compuesto significa ganar intereses también sobre los intereses que ya ganaste."
+      - "Al principio casi no se nota. Con los años, la parte que viene de los intereses crece cada vez más rápido."
+      - "Funciona igual en las deudas, pero al revés: si pagas solo el mínimo de una tarjeta, los intereses se suman a lo que debes y también generan intereses."
+      - "Por eso importan dos cosas: empezar pronto, aunque sea con poco, y pagar primero las deudas caras."
+    example: "{monto} a una tasa de {tasa} EA serían {en1} en 1 año, {en5} en 5 años y {en10} en 10 años, si la tasa no cambiara y no sacaras nada. Es antes de impuestos y de inflación."
+    glossary: [interes_compuesto, tasa_ea]
+    quiz:
+      - key: que_es
+        text: "¿Qué hace especial al interés compuesto?"
+        options: {a: "Que la tasa sube cada año", b: "Que el banco te regala dinero", c: "Que también ganas intereses sobre los intereses anteriores"}
+        correct: c
+        explain: "La tasa puede ser la misma todos los años. Lo que crece es la cantidad sobre la que se calcula."
+      - key: deuda
+        text: "¿Qué pasa con una deuda de tarjeta si pagas solo el mínimo?"
+        options: {a: "Los intereses se suman y la deuda dura mucho más", b: "Desaparece sola con el tiempo", c: "No pasa nada mientras pagues algo"}
+        correct: a
+        explain: "Es el mismo efecto, en tu contra. Lo que no pagas genera nuevos intereses."
+
+  - key: inflacion
+    title: "Inflación: cuando el dinero quieto pierde"
+    summary: "Por qué tener más pesos no siempre es tener más."
+    paragraphs:
+      - "La inflación es la subida general de los precios. Si los precios suben, con los mismos pesos compras menos."
+      - "Guardar billetes o dejar todo en una cuenta que casi no paga intereses no es «no arriesgar»: es perder un poco cada año sin darte cuenta."
+      - "Por eso la app siempre muestra la ganancia real: lo que ganas después de impuestos y de descontar la inflación."
+      - "Una inversión puede darte más pesos y aun así dejarte con menos poder de compra, si gana menos que la inflación."
+    example: "Con una inflación de {inflacion} al año, {monto} guardados sin intereses comprarían dentro de 5 años lo que hoy compran {real5}."
+    glossary: [inflacion, rentabilidad_real]
+    quiz:
+      - key: real
+        text: "Una inversión te paga menos que la inflación. ¿Qué pasó al final del año?"
+        options: {a: "Tienes más pesos, pero compras menos que antes", b: "Tienes menos pesos", c: "Ganaste, porque el saldo subió"}
+        correct: a
+        explain: "El saldo sube, pero los precios subieron más. Eso es una ganancia real negativa."
+      - key: quieto
+        text: "¿Guardar todo el dinero en efectivo es una forma de no perder?"
+        options: {a: "Sí, porque el billete no cambia", b: "No: la inflación le quita poder de compra", c: "Sí, si lo guardas en un lugar seguro"}
+        correct: b
+        explain: "El número del billete es el mismo, pero cada año alcanza para menos cosas."
+
+  - key: cdt
+    title: "CDT sin letra pequeña"
+    summary: "Qué te pagan, qué te descuentan y qué cubre Fogafín."
+    paragraphs:
+      - "Un CDT es un préstamo que le haces a un banco por un plazo fijo, a cambio de una tasa que se pacta el primer día."
+      - "Lo bueno: sabes desde el comienzo cuánto recibirás. Lo que debes aceptar: por regla general no puedes sacar el dinero antes."
+      - "Compara siempre la tasa efectiva anual (EA). Una tasa nominal parece distinta aunque pague lo mismo."
+      - "De los intereses te descuentan la retención en la fuente, y al mover el dinero puede cobrarse el 4x1000."
+      - "Si la entidad está inscrita en Fogafín, tus depósitos allí están asegurados hasta {cobertura}, sumando todo lo que tengas en la misma entidad."
+    example: "{monto} en un CDT a 360 días con {tasa} EA te dejarían cerca de {ganancia} después de la retención. Es un ejemplo con la tasa de referencia, no una oferta."
+    glossary: [cdt, tasa_ea, tasa_nominal, retencion_fuente, gmf, fogafin]
+    quiz:
+      - key: comparar
+        text: "Dos bancos te dan tasas distintas. ¿Qué debes comparar?"
+        options: {a: "La tasa EA de las dos, para el mismo plazo", b: "La que tenga el número más grande, sea cual sea", c: "Solo el regalo que ofrecen"}
+        correct: a
+        explain: "La EA pone todo en la misma medida. Una tasa nominal y una EA con el mismo número no pagan lo mismo."
+      - key: seguro
+        text: "Tienes una cuenta y un CDT en el mismo banco. ¿Cómo cuenta el seguro de Fogafín?"
+        options: {a: "Uno para cada producto", b: "Solo cubre la cuenta", c: "Uno solo, sumando los dos"}
+        correct: c
+        explain: "El tope es por persona y por entidad. Por eso a veces conviene repartir entre varias entidades."
+
+  - key: fondos
+    title: "Fondos de inversión colectiva"
+    summary: "Qué es un fondo de liquidez y por qué su ganancia cambia cada día."
+    paragraphs:
+      - "Un fondo reúne dinero de muchas personas y una entidad vigilada lo invierte por todos."
+      - "Tú compras unidades. Si el valor de la unidad sube, tu saldo sube; si baja, tu saldo baja."
+      - "Un fondo de liquidez compra cosas de corto plazo y bajo riesgo, por eso suele moverse poco. Pero no promete una tasa."
+      - "Antes de entrar revisa en el reglamento la comisión, si hay pacto de permanencia (una multa por retirar antes) y en cuánto tiempo te devuelven el dinero."
+      - "Un fondo no es un depósito: el seguro de Fogafín no cubre tu participación."
+    example: "Si pones {monto} y en una mala semana la unidad baja 0,5 %, verías {baja} menos en tu saldo. En un fondo de liquidez eso puede pasar y normalmente es pasajero, pero nadie lo asegura."
+    glossary: [fic, liquidez, volatilidad]
+    quiz:
+      - key: tasa
+        text: "Un fondo ganó bastante el año pasado. ¿Eso dice cuánto ganará este año?"
+        options: {a: "Sí, es su tasa", b: "No: solo muestra cómo se ha comportado", c: "Sí, si es de un banco grande"}
+        correct: b
+        explain: "Un fondo no tiene una tasa pactada. El pasado ayuda a entender qué tanto se mueve, no a saber lo que viene."
+      - key: reglamento
+        text: "¿Qué revisas para saber si puedes retirar cuando quieras?"
+        options: {a: "El pacto de permanencia en el reglamento", b: "El nombre del fondo", c: "Cuántas personas invierten en él"}
+        correct: a
+        explain: "Si hay pacto de permanencia y retiras antes, te descuentan una multa."
+
+  - key: etf
+    title: "ETF: comprar un pedacito de muchas empresas"
+    summary: "Qué es un ETF amplio, por qué es para plazos largos y cómo te afecta el dólar."
+    paragraphs:
+      - "Un ETF es una canasta que se compra y se vende en la bolsa. Un ETF amplio puede tener cientos o miles de empresas a la vez."
+      - "Su ventaja es repartir: si a una empresa le va mal, pesa poco. No necesitas adivinar cuál será la ganadora."
+      - "Su precio sube y baja todos los días, y a veces cae fuerte durante meses o años. Por eso solo tiene sentido para dinero que no vas a necesitar en 5 años o más."
+      - "Los ETF que sigue esta app cotizan en dólares. Tu resultado en pesos depende de dos cosas: lo que haga el ETF y lo que haga el dólar."
+      - "Los costos importan: comisión de la plataforma, diferencia al cambiar pesos por dólares, custodia y el costo anual del propio ETF. También hay impuestos aquí y afuera."
+    example: "Si pones {monto} y el ETF cae 30 % mientras el dólar sigue igual, verías {queda} en tu cuenta. Si además el dólar baja 10 %, verías {queda_dolar}. Las dos cosas han pasado antes."
+    glossary: [etf, diversificacion, riesgo_cambiario, maxima_caida]
+    unlocks: "Con esta lección y la de riesgo se abre la guía paso a paso para ETF."
+    quiz:
+      - key: plazo
+        text: "Vas a necesitar un dinero el próximo año. ¿Sirve un ETF para guardarlo?"
+        options: {a: "Sí, porque reparte entre muchas empresas", b: "No: podría estar en una caída justo cuando lo necesites", c: "Sí, si el dólar está subiendo"}
+        correct: b
+        explain: "Repartir reduce el riesgo de una empresa, pero no evita que toda la bolsa caiga. Para plazos cortos sirven la liquidez y la renta fija."
+      - key: dolar
+        text: "El ETF no cambia de precio, pero el dólar baja. ¿Qué pasa con tu dinero en pesos?"
+        options: {a: "Baja", b: "Sube", c: "Queda igual, porque el ETF no se movió"}
+        correct: a
+        explain: "Tu inversión está en dólares. Si cada dólar vale menos pesos, tu saldo en pesos baja aunque el ETF siga igual."
+      - key: amplio
+        text: "¿Qué hace «amplio» a un ETF?"
+        options: {a: "Que cuesta mucho", b: "Que lo compra mucha gente", c: "Que reparte el dinero entre muchísimas empresas de distintos sectores"}
+        correct: c
+        explain: "Un ETF también puede ser de un solo sector o tema. Ese reparte mucho menos y se mueve más."
+
+  - key: riesgo
+    title: "Riesgo y diversificación"
+    summary: "Cómo pensar en lo que puedes perder antes de pensar en lo que puedes ganar."
+    paragraphs:
+      - "Riesgo no es solo perder dinero. También es no poder usarlo cuando lo necesitas, que la inflación le gane o que la entidad falle."
+      - "Si una inversión puede ganar más, casi siempre es porque también puede perder más. Quien ofrece mucho y dice que no hay riesgo está ocultando algo."
+      - "Diversificar es repartir entre productos, entidades y plazos distintos, para que un solo problema no te golpee completo."
+      - "La máxima caída muestra lo peor que ya pasó. Sirve para hacerte una pregunta honesta: si lo veo en mi cuenta, ¿aguanto o vendo por miedo?"
+      - "Vender en medio de una caída convierte una baja temporal en una pérdida definitiva. Por eso el plazo y el monto se deciden antes, con calma."
+    example: "Si pones {monto} en una sola cosa y cae a la mitad, pierdes {todo}. Si la quinta parte está ahí y el resto se mantiene, pierdes {parte}."
+    glossary: [diversificacion, volatilidad, maxima_caida, perfil_riesgo]
+    unlocks: "Con esta lección y la de ETF se abre la guía paso a paso para ETF."
+    quiz:
+      - key: diversificar
+        text: "¿Para qué sirve diversificar?"
+        options: {a: "Para ganar siempre", b: "Para que un solo problema no te golpee completo", c: "Para no pagar impuestos"}
+        correct: b
+        explain: "No evita las pérdidas, pero hace que ninguna sea demasiado grande para ti."
+      - key: caida
+        text: "Una inversión de largo plazo cae bastante y todavía no necesitas el dinero. ¿Qué conviene hacer primero?"
+        options: {a: "Vender de inmediato", b: "Poner todos tus ahorros para recuperarte", c: "Revisar con calma si cambió la razón por la que invertiste"}
+        correct: c
+        explain: "Las caídas son parte del camino en este tipo de inversión. Lo importante es si tu razón y tu plazo siguen siendo los mismos."
+      - key: ganancia
+        text: "Te ofrecen ganar mucho más que un CDT «sin ningún riesgo». ¿Qué significa?"
+        options: {a: "Que encontraste una excelente opción", b: "Que probablemente ocultan el riesgo o es un engaño", c: "Que el banco está en promoción"}
+        correct: b
+        explain: "Más ganancia posible y cero riesgo no van juntos. Es la señal de alarma más común de un fraude."
+
+  - key: cripto_fraudes
+    title: "Criptoactivos y fraudes"
+    summary: "Por qué las cripto son especulación y cómo reconocer un engaño."
+    paragraphs:
+      - "Una criptomoneda no paga intereses ni tiene una empresa detrás que venda algo. Su precio depende de cuánto quiera pagar otra persona."
+      - "Han tenido caídas enormes. Por eso aquí se tratan como un laboratorio: solo dinero que podrías perder completo sin que cambie tu vida."
+      - "No hay seguro de depósitos ni una vigilancia como la de los bancos. Si pierdes tus claves o la plataforma falla, puede que nadie te responda."
+      - "Señales de fraude: ganancias altas y fijas, presión para decidir rápido, comisiones por traer amigos, pagos a la cuenta de una persona, o alguien que te pide tus claves o acceso a tu celular."
+      - "Ante la duda, no envíes dinero. Busca la entidad en la lista de la Superintendencia Financiera y cuéntaselo a alguien de confianza."
+    example: "Si pusieras {especulativo} (tu límite especulativo) y cayera 80 %, quedarían {queda}. Para volver al punto de partida tendría que multiplicarse por 5."
+    glossary: [volatilidad, sfc, diversificacion]
+    unlocks: "Es requisito para el laboratorio especulativo de la próxima fase, que en nivel principiante es solo simulación."
+    quiz:
+      - key: cuanto
+        text: "¿Con qué dinero tendría sentido experimentar en cripto?"
+        options: {a: "Con el fondo de emergencia", b: "Con dinero que podrías perder completo sin afectar tu vida", c: "Con un préstamo, para ganar más rápido"}
+        correct: b
+        explain: "Puede perder casi todo su valor. Nunca con ahorros importantes y mucho menos con deuda."
+      - key: fraude
+        text: "¿Cuál de estas es una señal de fraude?"
+        options: {a: "Te explican los riesgos por escrito", b: "Te dejan pensarlo varios días", c: "Te prometen una ganancia fija y te pagan por traer amigos"}
+        correct: c
+        explain: "Así funcionan las pirámides: pagan a los primeros con el dinero de los nuevos, hasta que se acaba."
+      - key: claves
+        text: "Alguien del «soporte» te pide tu clave para ayudarte. ¿Qué haces?"
+        options: {a: "No la doy: ninguna entidad seria la pide", b: "La doy y luego la cambio", c: "La envío por mensaje privado"}
+        correct: a
+        explain: "Con tu clave pueden vaciar tu cuenta en segundos. Corta la comunicación y busca tú el canal oficial."

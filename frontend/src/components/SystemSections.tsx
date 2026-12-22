@@ -1,9 +1,9 @@
 "use client";
-// Secciones de Ajustes de la Fase 2: Telegram, fuentes, copias y tareas automáticas.
+// Secciones de Ajustes: Telegram, precios e IA, fuentes, copias y tareas automáticas.
 import { useState } from "react";
-import { api, ApiError, download, post, useApi } from "@/lib/api";
-import { formatDate, formatDateTime, localToday } from "@/lib/format";
-import type { SystemStatus } from "@/lib/types";
+import { api, ApiError, download, post, put, useApi } from "@/lib/api";
+import { formatDate, formatDateTime, formatUSD, localToday } from "@/lib/format";
+import type { SystemStatus, Usage } from "@/lib/types";
 import { SourceBadge } from "./market";
 import { Badge, Button, Card, ErrorBox, Loading, Notice } from "./ui";
 
@@ -58,6 +58,61 @@ export function TelegramSection() {
             const chats = await api<{ chat_id: string; name: string }[]>("/telegram/chats");
             return chats.length ? chats.map((c) => `${c.name}: ${c.chat_id}`).join(" · ") : "No vemos mensajes todavía. Escríbele «hola» a tu bot e intenta de nuevo.";
           })}>Buscar mi número de chat</Button>
+        </div>
+      )}
+      {a.view}
+    </Card>
+  );
+}
+
+const AI_STATE: Record<Usage["ai"]["state"], { label: string; tone: "green" | "amber" | "slate" }> = {
+  lista: { label: "Activada", tone: "green" },
+  sin_permiso: { label: "Apagada", tone: "slate" },
+  sin_clave: { label: "Sin conectar", tone: "amber" },
+  sin_precio: { label: "Falta el precio del modelo", tone: "amber" },
+};
+
+/** Servicios con cupo: precios de mercado e IA. Las claves viven solo en el servidor. */
+export function ServicesSection() {
+  const q = useApi<Usage>("/usage");
+  const a = useAction();
+  const [paid, setPaid] = useState(false);
+  const u = q.data;
+  const setAi = (enabled: boolean) => a.run("ia", async () => {
+    q.setData(await put<Usage>("/ai-settings", { enabled, paid_project: paid }));
+    return enabled ? "IA activada para «Explícamelo simple»." : "IA apagada. Seguirás viendo explicaciones fijas.";
+  });
+  return (
+    <Card title="Precios de mercado e IA" id="servicios">
+      {!u ? (q.error ? <ErrorBox error={q.error} onRetry={q.reload} /> : <Loading />) : (
+        <div className="divide-y divide-slate-100 text-sm text-slate-700">
+          <div className="space-y-2 pb-4">
+            <p className="flex flex-wrap items-center gap-2 font-medium text-slate-900">Precios de ETF y acciones (Alpha Vantage) <Badge tone={u.market.configured ? "green" : "amber"}>{u.market.configured ? "Conectado" : "Sin conectar"}</Badge></p>
+            {u.market.configured
+              ? <p>Consultas usadas hoy: {u.market.used_today} de {u.market.daily_cap}.</p>
+              : <p>Pide una clave gratuita en alphavantage.co/support y guárdala en Vercel (proyecto <strong>investment-intelligence-api</strong>) como <code>ALPHA_VANTAGE_API_KEY</code>. Luego vuelve a desplegar. No la pegues en un chat.</p>}
+            <p className="text-slate-600">La clave gratuita es para uso personal y no comercial, con 25 consultas al día. Los precios son cierres de mercado, no en vivo.</p>
+          </div>
+          <div className="space-y-2 py-4">
+            <p className="flex flex-wrap items-center gap-2 font-medium text-slate-900">Cuentas de empresas (SEC) <Badge tone={u.reports.configured ? "green" : "amber"}>{u.reports.configured ? "Listo" : "Sin configurar"}</Badge></p>
+            {!u.reports.configured && <p>Solo hace falta si quieres seguir acciones. La entidad pide un nombre y un correo de contacto: escríbelos en Vercel como <code>SEC_EDGAR_USER_AGENT</code>, por ejemplo «Mi app personal correo@ejemplo.com».</p>}
+          </div>
+          <div className="space-y-3 pt-4">
+            <p className="flex flex-wrap items-center gap-2 font-medium text-slate-900">IA para «Explícamelo simple» (Gemini) <Badge tone={AI_STATE[u.ai.state].tone}>{AI_STATE[u.ai.state].label}</Badge></p>
+            <p>Es opcional. Solo redacta: los cálculos los hace la app y cada cifra se revisa antes de mostrarla.</p>
+            <p>Gasto de este mes: {formatUSD(u.ai.spent_month_usd)} de un tope de {formatUSD(u.ai.monthly_cap_usd)} · {u.ai.calls_month} consultas.</p>
+            {u.ai.state === "sin_clave" && <p>Usa un proyecto de Google con facturación y un tope de gasto. Guarda la clave en Vercel como <code>GEMINI_API_KEY</code> y vuelve a desplegar.</p>}
+            {u.ai.state === "sin_permiso" && (
+              <>
+                <label className="flex gap-3 rounded-xl border border-slate-200 p-3">
+                  <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-teal-700" checked={paid} onChange={(e) => setPaid(e.target.checked)} />
+                  <span>Mi clave es de un proyecto con facturación. Entiendo que se enviarán a Google montos y porcentajes de mi diagnóstico, sin mi nombre ni mi correo.</span>
+                </label>
+                <Button variant="secondary" disabled={!paid || !!a.busy} onClick={() => setAi(true)}>Activar la IA</Button>
+              </>
+            )}
+            {u.ai.enabled && <Button variant="secondary" disabled={!!a.busy} onClick={() => setAi(false)}>Apagar la IA</Button>}
+          </div>
         </div>
       )}
       {a.view}
@@ -124,7 +179,7 @@ export function BackupsSection({ configured }: { configured: boolean }) {
   );
 }
 
-const JOB: Record<string, string> = { fuente: "Actualizar fuente", avisos: "Revisar avisos", resumen: "Resumen diario", enviar: "Enviar por Telegram", copia: "Copia de seguridad", limpieza: "Limpieza" };
+const JOB: Record<string, string> = { fuente: "Actualizar fuente", avisos: "Revisar avisos", resumen: "Resumen diario", enviar: "Enviar por Telegram", copia: "Copia de seguridad", limpieza: "Limpieza", precio: "Precio de cierre", evaluacion: "Historia de ETF y acciones", reportes: "Reportes de empresas" };
 interface Run { id: number; kind: string; status: string; detail: string | null; started_at: string }
 
 export function SystemSection({ status, error, reload }: { status: SystemStatus | null; error: ApiError | null; reload: () => void }) {
@@ -139,7 +194,6 @@ export function SystemSection({ status, error, reload }: { status: SystemStatus 
           <dd>{status.worker.ok ? "Funcionando" : "Sin señal reciente"} <span className="text-slate-500">({formatDateTime(status.worker.last_run_at)})</span></dd>
           {status.worker.last_error && <><dt className="text-slate-500">Último problema</dt><dd>{status.worker.last_error}</dd></>}
           <dt className="text-slate-500">Parámetros pendientes</dt><dd>{status.parameters_pending.length}</dd>
-          <dt className="text-slate-500">Gasto de IA</dt><dd>$0 (la IA llega en la Fase 3)</dd>
           <dt className="text-slate-500">Fase</dt><dd>{status.phase}</dd>
         </dl>
       )}

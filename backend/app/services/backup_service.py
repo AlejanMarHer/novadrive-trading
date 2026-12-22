@@ -22,7 +22,12 @@ from app.models import BackupFile, Base
 
 MAGIC = b"IIA1"
 # La cola es temporal; las tasas y los fondos son públicos y se vuelven a descargar.
-SKIPPED = {"job_queue", "job_runs", "backup_files", "source_health", "cdt_reference_rates", "liquidity_funds"}
+SKIPPED = {
+    "job_queue", "job_runs", "backup_files", "source_health", "cdt_reference_rates", "liquidity_funds",
+    "price_history", "evaluations", "fundamentals", "ai_explanations",
+}
+# Tablas que la migración ya deja con filas: al restaurar, la copia manda sobre las que comparten clave.
+SEEDED = {"app_parameters": "key", "assets": "symbol"}
 
 
 class BackupError(Exception):
@@ -82,12 +87,13 @@ def restore(db: Session, data: dict) -> dict[str, int]:
         raise BackupError("Formato de copia desconocido")
     counts = {}
     for t in tables():
-        if t.name != "app_parameters" and db.execute(select(t).limit(1)).first():
+        if t.name not in SEEDED and db.execute(select(t).limit(1)).first():
             raise BackupError(f"La tabla {t.name} ya tiene datos. Restaura en una base vacía")
     for t in tables():
         rows = data["tables"].get(t.name, [])
-        if t.name == "app_parameters":
-            db.execute(t.delete())
+        if t.name in SEEDED and rows:
+            natural = SEEDED[t.name]
+            db.execute(t.delete().where(t.c[natural].in_([r[natural] for r in rows])))
         if rows:
             db.execute(insert(t), [{k: _typed(t.c[k], v) for k, v in r.items() if k in t.c} for r in rows])
             if "id" in t.c and t.c.id.type.python_type is int:  # la numeración sigue después del último registro

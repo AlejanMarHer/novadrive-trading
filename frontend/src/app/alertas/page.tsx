@@ -16,7 +16,7 @@ const KIND: Record<AlertItem["kind"], { label: string; tone: "rose" | "teal" | "
 };
 const DELIVERY: Record<string, string> = { enviada: "Enviada por Telegram", enviando: "Envío sin confirmar", error: "No se pudo enviar por Telegram", omitida: "Solo en la app" };
 
-interface Prefs { telegram_enabled: boolean; daily_summary: boolean; daily_summary_hour: number; risk_alerts: boolean; follow_up_alerts: boolean; max_per_day: number }
+interface Prefs { telegram_enabled: boolean; daily_summary: boolean; daily_summary_hour: number; risk_alerts: boolean; follow_up_alerts: boolean; opportunity_alerts: boolean; max_per_day: number }
 
 const hourLabel = (h: number) => `${h % 12 || 12}:00 ${h < 12 ? "a. m." : "p. m."}`;
 
@@ -27,7 +27,7 @@ function Preferences() {
   const [error, setError] = useState<ApiError | null>(null);
   useEffect(() => setP(q.data), [q.data]);
   if (!p) return <Card title="Preferencias">{q.error ? <ErrorBox error={q.error} onRetry={q.reload} /> : <Loading />}</Card>;
-  const check = (key: "telegram_enabled" | "daily_summary" | "risk_alerts" | "follow_up_alerts", label: string) => (
+  const check = (key: "telegram_enabled" | "daily_summary" | "risk_alerts" | "follow_up_alerts" | "opportunity_alerts", label: string) => (
     <label className="flex min-h-11 items-center gap-3 text-sm">
       <input type="checkbox" className="h-5 w-5 accent-teal-700" checked={p[key]} onChange={(e) => setP({ ...p, [key]: e.target.checked })} />
       {label}
@@ -49,6 +49,7 @@ function Preferences() {
       {check("daily_summary", "Un resumen al día")}
       {check("follow_up_alerts", "Vencimientos, guías listas y revisiones del diario")}
       {check("risk_alerts", "Riesgos sobre lo que tengo registrado")}
+      {check("opportunity_alerts", "ETF que cumplen muy bien los criterios (solo con el semáforo en verde)")}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Field label="Hora del resumen" hint="Puede llegar hasta 45 minutos después.">
           <Select value={p.daily_summary_hour} onChange={(e) => setP({ ...p, daily_summary_hour: Number(e.target.value) })}>
@@ -92,6 +93,7 @@ function Alerts() {
           <Select value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="">Todas</option>
             <option value="riesgo">Riesgo</option>
+            <option value="prioritaria">Prioritarias</option>
             <option value="seguimiento">Seguimiento</option>
             <option value="resumen">Resúmenes</option>
           </Select>

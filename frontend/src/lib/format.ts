@@ -48,3 +48,16 @@ export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   return new Date(iso).toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
+
+/** Dólares con dos decimales: "US$ 1.234,50". */
+export function formatUSD(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return "—";
+  const [int, dec] = Math.abs(value).toFixed(2).split(".");
+  return `${value < 0 ? "-" : ""}US$ ${int.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${dec}`;
+}
+
+/** Cantidades largas en pesos o dólares para ejes: 1500000 → "$1,5 M". */
+export function formatShort(value: number): string {
+  const n = value / 1_000_000;
+  return `$${n.toFixed(n < 10 && n % 1 ? 1 : 0).replace(".", ",")} M`;
+}

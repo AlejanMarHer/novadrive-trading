@@ -44,6 +44,14 @@ class Settings(BaseSettings):
     # Copias de seguridad (opcional): 32 bytes en base64. Sin esta clave no se guarda ninguna copia.
     backup_encryption_key: str = ""
 
+    # Precios de ETF y acciones (opcional). Sin clave, esa sección queda en espera y el resto funciona igual.
+    alpha_vantage_api_key: str = ""
+    # IA para «Explícamelo simple» (opcional). Debe ser de un proyecto con facturación. Sin clave se usan plantillas.
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    # Reportes de empresas (opcional). La SEC pide un nombre y un contacto; lo escribe la persona en el servidor.
+    sec_edgar_user_agent: str = ""
+
     @field_validator("environment")
     @classmethod
     def _env(cls, v: str) -> str:

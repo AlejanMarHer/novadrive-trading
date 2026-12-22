@@ -17,14 +17,18 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import InvestorProfile, Job, JobRun, SourceHealth
+from app.models import ApiUsage, Asset, InvestorProfile, Job, JobRun, SourceHealth
+from app.providers import alphavantage
 from app.providers.official import PROVIDERS
-from app.services import alerts_service, backup_service, market_service
+from app.quant.funds import HistoryError
+from app.services import alerts_service, backup_service, etf_service, market_service
 from app.services.telegram import TelegramError
+from app.services.usage_service import BudgetExhausted
 
 log = logging.getLogger("app.jobs")
 STUCK_AFTER = timedelta(minutes=10)
 KEEP_JOBS = timedelta(days=30)
+KEEP_USAGE = timedelta(days=400)
 TIME_BUDGET = 35.0  # segundos; la función se corta a los 60
 WORKER_KEY = "worker"
 
@@ -43,6 +47,14 @@ def schedule(db: Session, settings: Settings, now: datetime) -> None:
     for key in PROVIDERS:
         if market_service.refreshable(db, key):
             enqueue(db, "fuente", f"fuente:{key}:{block}", {"key": key})
+    # Las consultas con cupo se programan una vez por bloque; si no queda cupo, se aplazan solas.
+    # Las de precios van una sola vez al día por activo, para no gastar el cupo en festivos.
+    session = now.astimezone(ZoneInfo("America/New_York")).date()
+    pending = etf_service.due(db, session)
+    for kind, assets in pending.items():
+        if kind == "reportes" or alphavantage.ready():
+            for a in assets:
+                enqueue(db, kind, f"{kind}:{a.symbol}:{session}", {"asset_id": str(a.id)}, max_attempts=2)
     for p in db.scalars(select(InvestorProfile)):
         local = now.astimezone(ZoneInfo(p.timezone))
         enqueue(db, "avisos", f"avisos:{p.user_id}:{local:%Y-%m-%dT%H}", {"user_id": str(p.user_id)})
@@ -83,6 +95,19 @@ def _handle(db: Session, job: Job, settings: Settings, now: datetime) -> str | N
     if job.kind == "fuente":
         r = market_service.refresh_source(db, job.payload["key"], now.astimezone(ZoneInfo("America/Bogota")).date())
         return f"{r['key']}: datos del {r['as_of']}, {r['stored']} registros"
+    if job.kind in ("precio", "evaluacion", "reportes"):
+        asset = db.get(Asset, uuid.UUID(job.payload["asset_id"]))
+        if asset is None or not asset.active:
+            return None
+        today = now.astimezone(ZoneInfo("America/New_York")).date()
+        try:
+            if job.kind == "precio":
+                r = etf_service.refresh_prices(db, asset, today)
+            else:
+                r = etf_service.evaluate(db, asset, today) if job.kind == "evaluacion" else etf_service.refresh_fundamentals(db, asset)
+        except HistoryError as exc:  # no es una falla: ese activo no se puede evaluar
+            return f"{asset.symbol}: {exc}"
+        return f"{r['symbol']}: datos del {r['as_of']}"
     if job.kind in ("avisos", "resumen"):
         profile = db.get(InvestorProfile, uuid.UUID(job.payload["user_id"]))
         if profile is None:
@@ -103,6 +128,7 @@ def _handle(db: Session, job: Job, settings: Settings, now: datetime) -> str | N
         old = now - KEEP_JOBS
         db.execute(delete(Job).where(Job.finished_at < old))
         db.execute(delete(JobRun).where(JobRun.started_at < old))
+        db.execute(delete(ApiUsage).where(ApiUsage.created_at < now - KEEP_USAGE))
         db.commit()
         return None
     raise RuntimeError("Tipo de tarea desconocido")
@@ -114,6 +140,13 @@ def run_one(db: Session, job: Job, settings: Settings, now: datetime) -> bool:
     error, detail, wait = None, None, None
     try:
         detail = _handle(db, job, settings, now)
+    except BudgetExhausted as exc:  # sin cupo: espera su turno y no cuenta como intento
+        db.rollback()
+        job = db.get(Job, job_id)
+        job.status, job.locked_at, job.attempts = "pendiente", None, attempts - 1
+        job.run_after, job.last_error = datetime.now(timezone.utc) + timedelta(seconds=exc.retry_after), str(exc)
+        db.commit()
+        return True
     except Exception as exc:
         db.rollback()
         # Solo se muestra el mensaje de los errores propios; de los demás, el tipo.

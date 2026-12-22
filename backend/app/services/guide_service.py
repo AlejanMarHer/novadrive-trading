@@ -17,15 +17,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.education.content import fill, load
+from app.education.lessons import missing_for_etf
 from app.models import (
-    CdtOffer, ComprehensionCheck, DecisionGuide, DecisionJournalEntry, Goal, InvestorProfile, LiquidityFund, PortfolioPosition, UserLimits,
+    Asset, CdtOffer, ComprehensionCheck, DecisionGuide, DecisionJournalEntry, Goal, InvestorProfile, LiquidityFund, PortfolioPosition, RegulatedEntity, UserLimits,
 )
 from app.providers.base import DESACTUALIZADA, NO_DISPONIBLE, VIGENTE, ProviderError, classify
 from app.providers.official import PROVIDERS, TERM_LABELS, term_for_days
 from app.quant.diagnostics import months_between
+from app.quant.etf import WINDOW_YEARS, Costs
 from app.quant.fixed_income import cdt_outcome, round_cop
 from app.quant.fraud import SFC_LOOKUP_URL, fraud_level, fraud_signals
 from app.quant.funds import HistoryError, fund_stats
+from app.quant.portfolio import VOLATILE_TYPES
+from app.services import etf_service as etf
 from app.services import market_service as market
 from app.services import offers_service as offers
 from app.services.core import all_parameters, audit, param_value
@@ -33,6 +37,9 @@ from app.services.diagnostic_service import latest_diagnostic
 
 REFLECTION_STEP, LAST_STEP = 8, 10
 OK, WARN, BLOCK = "ok", "aviso", "bloquea"
+ETF_MIN_MONTHS = WINDOW_YEARS * 12
+BROKER_TYPES = (85, 1)  # comisionistas de bolsa y bancos
+COST_KEYS = ("commission", "fx_spread", "custody_year")
 
 
 class GuideError(Exception):
@@ -62,6 +69,10 @@ class Context:
     @property
     def is_cdt(self) -> bool:
         return self.guide.product_type == "cdt"
+
+    @property
+    def is_etf(self) -> bool:
+        return self.guide.product_type == "etf"
 
     @property
     def subject(self) -> dict:
@@ -127,20 +138,67 @@ class Context:
     @cached_property
     def asset_cap(self) -> Decimal | None:
         """Máximo en un solo producto: tu porcentaje sobre lo invertido más lo disponible."""
-        if self.limits is None or self.available is None:
+        if self.limits is None or self.base is None:
             return None
-        invested = sum((offers.position_value(p) for p in self.positions if p.currency == "COP"), Decimal("0"))
-        return round_cop((invested + self.available) * self.limits.max_pct_per_asset)
+        return round_cop(self.base * self.limits.max_pct_per_asset)
+
+    @cached_property
+    def trm(self) -> dict | None:
+        return market.current_trm(self.db, self.today)
+
+    def cop(self, p: PortfolioPosition) -> Decimal:
+        """Valor en pesos. Sin una TRM vigente los dólares no se cuentan (y la guía de ETF se detiene en el paso 2)."""
+        if p.currency == "COP":
+            return offers.position_value(p)
+        usable = self.trm is not None and self.trm["status"] == VIGENTE
+        return offers.position_value(p) * Decimal(str(self.trm["value"])) if usable else Decimal("0")
+
+    @cached_property
+    def base(self) -> Decimal | None:
+        """Todo lo invertido más lo disponible: sobre esto se aplican los porcentajes de los límites."""
+        return None if self.available is None else sum((self.cop(p) for p in self.positions), Decimal("0")) + self.available
+
+    @cached_property
+    def etf_room(self) -> dict[str, tuple[Decimal, Decimal, float]]:
+        """Para cada límite que aplica a un ETF: (lo que ya hay, el tope en pesos, el porcentaje del límite)."""
+        if self.limits is None or self.base is None or self.diagnostic is None:
+            return {}
+        lim, base = self.limits, self.base
+        volatile = [p for p in self.positions if p.product_type in VOLATILE_TYPES]
+        same = sum((self.cop(p) for p in volatile if p.product_type == "etf"), Decimal("0"))
+        usd = sum((self.cop(p) for p in self.positions if p.currency == "USD" or p.asset_id is not None), Decimal("0"))
+        held = sum((self.cop(p) for p in volatile if str(p.asset_id) == self.subject["asset_id"]), Decimal("0"))
+        # La pérdida hipotética supone que todo lo que sube y baja repite la peor caída de este ETF.
+        drop = Decimal(str(abs(self.subject["stats"]["max_drawdown"]))) or Decimal("1")
+        at_risk = sum((self.cop(p) for p in volatile), Decimal("0"))
+        profile_cap = Decimal(str(self.diagnostic.result["buckets"]["largo"]["etf_amount_range"][1]))
+        recent = sum((self.cop(p) for p in volatile if p.product_type == "etf" and p.created_at > self.diagnostic.created_at), Decimal("0"))
+        return {
+            "activo": (held, base * lim.max_pct_per_asset, float(lim.max_pct_per_asset)),
+            "categoria": (same, base * lim.max_pct_per_category, float(lim.max_pct_per_category)),
+            "usd": (usd, base * lim.max_pct_usd, float(lim.max_pct_usd)),
+            "perdida": (at_risk, base * lim.max_hypothetical_loss_pct / drop, float(lim.max_hypothetical_loss_pct)),
+            "perfil": (recent, profile_cap, float(self.diagnostic.result["buckets"]["largo"]["etf_pct_range"][1])),
+        }
+
+    @property
+    def costs(self) -> Costs | None:
+        c = self.subject.get("costs")
+        return Costs(**c) if c else None
 
     @cached_property
     def emergency_use(self) -> bool:
         """Fondo de liquidez con semáforo rojo: solo sirve para guardar el fondo de emergencia."""
-        return not self.is_cdt and self.diagnostic is not None and self.diagnostic.traffic_light == "rojo"
+        return self.guide.product_type == "fondo_liquidez" and self.diagnostic is not None and self.diagnostic.traffic_light == "rojo"
 
     @cached_property
     def max_amount(self) -> int | None:
         if self.emergency_use:
             return None
+        if self.is_etf:
+            caps = [] if self.available is None else [self.available]
+            caps += [max(cap - current, Decimal("0")) for current, cap, _ in self.etf_room.values()]
+            return int(min(caps)) if caps else None
         caps = [c for c in (self.available, self.asset_cap) if c is not None]
         if self.is_cdt and self.limits is not None:
             caps.append(max(self.limits.max_per_entity_cop - self.deposits, Decimal("0")))
@@ -163,6 +221,15 @@ class Context:
                 "plazo": s["term_days"], "vence": self.maturity, "tasa": float(s["rate_ea"]),
                 "plazo_texto": TERM_LABELS.get(term_for_days(s["term_days"]) or "", f"{s['term_days']} días"),
             }
+        elif self.is_etf:
+            st = s["stats"]
+            w |= {
+                "nombre": s["name"], "simbolo": s["symbol"], "que_tiene": s["category_label"].lower(), "caida_pct": float(abs(st["max_drawdown"])),
+                "caida_cop": int(round_cop(float(self.amount) * abs(st["max_drawdown"]))), "desde": date.fromisoformat(st["from"]), "hasta": date.fromisoformat(st["to"]),
+                "caida_desde": date.fromisoformat(st["drawdown_from"]), "caida_hasta": date.fromisoformat(st["drawdown_to"]), "perdedoras": float(st["losing_share"]),
+                "base": float(st["base"]), "retencion": self.etf_tax["dividend"], "ganancia_ocasional": self.etf_tax["gains"],
+                "costo_etf": float(s["expense_ratio"]) if s["expense_ratio"] is not None else "que indique su ficha",
+            }
         else:
             st = s["stats"]
             w |= {
@@ -170,6 +237,10 @@ class Context:
                 "hasta": date.fromisoformat(st["to"]), "caida_pct": float(st["max_drawdown"]), "caida_cop": int(round_cop(float(self.amount) * st["max_drawdown"])),
             }
         return w
+
+    @cached_property
+    def etf_tax(self) -> dict:
+        return etf.tax_rates(self.params)
 
     def text(self, section: str, code: str, **extra) -> str:
         return fill(_content()[section][code], self.words | extra)
@@ -200,6 +271,31 @@ def _fund_subject(f: LiquidityFund, horizon_days: int) -> dict:
     }
 
 
+def _etf_subject(db: Session, asset_id, entity: dict, costs: dict | None) -> dict:
+    a = db.get(Asset, asset_id) if asset_id is not None else None
+    if a is None or not a.active:
+        raise GuideError("not_found", "ETF no encontrado", 404)
+    if a.kind != "etf" or not a.broad:
+        raise GuideError("no_guide", "Solo hay guía para ETF amplios y diversificados. Este activo es información para aprender.")
+    prices, evaluations, _ = etf.snapshots(db)
+    price, e = prices.get(a.id), evaluations.get(a.id)
+    if price is None or e is None:
+        raise GuideError("no_data", "Todavía no tenemos la historia de este ETF. Intenta más tarde.", 503)
+    return entity | {
+        "asset_id": str(a.id), "symbol": a.symbol, "name": a.name, "category_label": load("opportunities")["asset_categories"][a.category],
+        "price_usd": float(price.close), "price_as_of": price.as_of.isoformat(), "price_source": price.source,
+        "stats": {k: v for k, v in e.metrics.items() if k != "chart"}, "evaluated_on": e.as_of.isoformat(), "source": e.source, "source_url": e.source_url,
+        "expense_ratio": float(a.expense_ratio) if a.expense_ratio is not None else None, "expense_source": a.expense_source, "costs": costs,
+    }
+
+
+def _broker(db: Session, entity_id) -> dict:
+    e = db.get(RegulatedEntity, entity_id) if entity_id is not None else None
+    if e is None or e.entity_type not in BROKER_TYPES:
+        raise GuideError("missing_entity", "Elige de la lista la comisionista de bolsa o el banco donde lo harías")
+    return {"entity_name": e.display_name, "entity_type": e.entity_type, "entity_code": e.entity_code}
+
+
 def _own_offer(db: Session, user_id, offer_id: uuid.UUID) -> CdtOffer:
     o = db.get(CdtOffer, offer_id)
     if o is None or o.user_id != user_id or o.archived_at is not None:
@@ -208,7 +304,8 @@ def _own_offer(db: Session, user_id, offer_id: uuid.UUID) -> CdtOffer:
 
 
 def create(
-    db: Session, profile: InvestorProfile, product_type: str, amount: Decimal, *, offer_id=None, fund_id=None, goal_id=None, horizon_days: int = 180
+    db: Session, profile: InvestorProfile, product_type: str, amount: Decimal, *, offer_id=None, fund_id=None, goal_id=None, horizon_days: int = 180,
+    asset_id=None, entity_id=None, costs: dict | None = None,
 ) -> DecisionGuide:
     if goal_id is not None:
         goal = db.get(Goal, goal_id)
@@ -219,6 +316,9 @@ def create(
             raise GuideError("missing_offer", "Elige una oferta registrada")
         subject = _offer_subject(_own_offer(db, profile.user_id, offer_id))
         title = f"CDT de {subject['entity_name']} a {subject['term_days']} días"
+    elif product_type == "etf":
+        subject = _etf_subject(db, asset_id, _broker(db, entity_id), costs)
+        title = f"ETF {subject['symbol']} – {subject['name']}"
     else:
         fund = db.get(LiquidityFund, fund_id) if fund_id is not None else None
         if fund is None:
@@ -253,6 +353,13 @@ def data_items(c: Context) -> list[dict]:
         r = c.reference
         add("promedio", r["status"] if r else NO_DISPONIBLE, r["as_of"] if r else None, r["source"] if r else None, r["source_url"] if r else None,
             "Actualiza la fuente en Ajustes → Fuentes.")
+    elif c.is_etf:
+        stale_days, refresh_tip = int(param_value(c.params, "etf_stale_days", 6)), "Se actualiza sola cada día. Cuando haya un dato nuevo, pulsa «Actualizar datos»."
+        add("precio", classify(date.fromisoformat(s["price_as_of"]), c.today, stale_days), s["price_as_of"], s["price_source"], s["source_url"], refresh_tip)
+        add("historia", classify(date.fromisoformat(s["evaluated_on"]), c.today, etf.EVALUATION_MAX_DAYS), s["evaluated_on"], s["source"], s["source_url"], refresh_tip)
+        t = c.trm
+        add("trm", t["status"] if t else NO_DISPONIBLE, t["as_of"] if t else None, t["source"] if t else None, t["source_url"] if t else None,
+            "Actualiza la fuente en Ajustes → Fuentes.")
     else:
         add("fondo", PROVIDERS["fic"].classify_freshness(date.fromisoformat(s["as_of"]), c.today), s["as_of"], s["source"], s["source_url"],
             "Pulsa «Actualizar datos» en esta guía.")
@@ -276,6 +383,10 @@ def reasons(c: Context) -> list[str]:
         if inflation is not None:
             net = c.outcome().net_ea
             out.append(c.text("reasons", "gana_inflacion" if net > inflation else "pierde_inflacion", neta=net, inflacion=float(inflation)))
+    elif c.is_etf:
+        out += [c.text("reasons", "etf_historia"), c.text("reasons", "etf_perdedoras"), c.text("reasons", "etf_amplio")]
+        if c.subject["expense_ratio"] is not None:
+            out.append(c.text("reasons", "etf_costo"))
     else:
         out.append(c.text("reasons", "fondo_historia"))
         out.append(c.text("reasons", "fondo_tamano", valor_fondo=c.subject["fund_value_cop"], n=c.subject["investors"] or 0))
@@ -296,7 +407,11 @@ def fit_checks(c: Context) -> list[dict]:
     age = months_between(d.created_at.date(), c.today)
     if age >= c.profile.diagnostic_review_months:
         add(BLOCK, "diagnostico_vencido", "/diagnostico", meses=c.profile.diagnostic_review_months)
-    if d.traffic_light == "rojo":
+    if c.is_etf:
+        add(OK, "semaforo_ok") if d.traffic_light == "verde" else add(BLOCK, "semaforo_no_verde", "/diagnostico?paso=resultado")
+        pending = missing_for_etf(c.db, c.guide.user_id)
+        add(BLOCK, "lecciones_pendientes", "/aprender", lecciones=" y ".join(f"«{t}»" for t in pending)) if pending else add(OK, "lecciones_ok")
+    elif d.traffic_light == "rojo":
         add(BLOCK, "semaforo_rojo", "/diagnostico?paso=resultado") if c.is_cdt else add(WARN, "semaforo_rojo_fondo", "/diagnostico?paso=resultado")
     else:
         add(OK, "semaforo_ok")
@@ -305,7 +420,11 @@ def fit_checks(c: Context) -> list[dict]:
     if not c.emergency_use:
         fits = c.amount <= c.available
         add(OK if fits else BLOCK, "capital_ok" if fits else "capital_excede", None if fits else "/diagnostico?paso=resultado", disponible=int(c.available))
-        if c.asset_cap is not None:
+        for name, (current, cap, pct) in c.etf_room.items() if c.is_etf else ():
+            fits = current + c.amount <= cap
+            add(OK if fits else BLOCK, f"etf_{name}_{'ok' if fits else 'excede'}", None if fits else "/diagnostico?paso=resultado" if name == "perfil" else "/configuracion#limites",
+                limite=pct, actual=int(current), maximo=c.max_amount or 0)
+        if c.asset_cap is not None and not c.is_etf:
             fits = c.amount <= c.asset_cap
             add(OK if fits else BLOCK, "activo_ok" if fits else "activo_excede", None if fits else "/configuracion#limites",
                 limite=float(c.limits.max_pct_per_asset), maximo=c.max_amount or 0)
@@ -324,11 +443,18 @@ def fit_checks(c: Context) -> list[dict]:
             add(OK, "horizonte_ok", nombre=g.name, fecha=g.target_date)
         else:
             add(BLOCK, "horizonte_no", nombre=g.name, fecha=g.target_date)
+    elif c.is_etf:
+        if g is None:
+            add(BLOCK, "etf_sin_objetivo", "/diagnostico")
+        elif months_between(c.today, g.target_date) >= ETF_MIN_MONTHS:
+            add(OK, "etf_horizonte_ok", nombre=g.name, fecha=g.target_date)
+        else:
+            add(BLOCK, "etf_horizonte_no", nombre=g.name, fecha=g.target_date)
     elif g is not None and months_between(c.today, g.target_date) >= 60:
         add(WARN, "horizonte_fondo_largo", nombre=g.name)
     else:
         add(OK, "horizonte_fondo_ok")
-    add(OK, "dolar_ok")
+    add(WARN, "dolar_etf") if c.is_etf else add(OK, "dolar_ok")
     return out
 
 
@@ -350,6 +476,12 @@ def numbers(c: Context) -> dict:
         coverage, total = c.words["cobertura"], int(c.deposits + c.amount + c.outcome().gross_interest)
         out["worst_amount"] = -max(total - coverage, 0)
         out["withholding_rate"] = c.tax["withholding_cdt"]
+    elif c.is_etf:
+        out |= {
+            "scenarios": etf.scenarios(float(c.amount), c.subject["stats"], c.costs or Costs(), c.etf_tax, infl), "costs": c.subject["costs"],
+            "costs_missing": c.costs is None, "unverified_taxes": c.etf_tax["unverified"], "worst_amount": -c.words["caida_cop"], "withholding_rate": c.etf_tax["gains"],
+            "assumptions": c.text("notes", "etf_supuestos"),
+        }
     else:
         st, days = c.subject["stats"], c.subject["horizon_days"]
         out["scenarios"] = []
@@ -395,6 +527,9 @@ def safety(c: Context) -> dict:
         coverage, total = c.words["cobertura"], int(c.deposits + c.amount + c.outcome().gross_interest)
         # Pasarse de la cobertura no es ilegal ni imposible, pero la guía lo exige (sección 5, paso 6).
         add(OK if total <= coverage else BLOCK, "cobertura_si" if total <= coverage else "cobertura_no", total=total, exceso=max(total - coverage, 0))
+    elif c.is_etf:
+        for code in ("etf_sin_seguro", "etf_impuestos", "etf_dividendos"):
+            add(WARN, code)
     else:
         add(WARN, "fondo_sin_seguro")
     signals = fraud_signals(
@@ -427,6 +562,8 @@ def blockers(c: Context, step: int) -> list[dict]:
         ]
     if step >= 3:
         out += [{"step": 3, "text": k["text"], "link": k["link"]} for k in fit_checks(c) if k["level"] == BLOCK]
+    if step >= 4 and c.is_etf and c.costs is None:
+        out.append({"step": 4, "text": c.text("notes", "etf_faltan_costos")})
     if step >= 6:
         out += [{"step": 6, "text": k["text"]} for k in safety(c)["checks"] if k["level"] == BLOCK]
     return out
@@ -468,11 +605,11 @@ def _step_content(c: Context, n: int) -> dict:
     if n == REFLECTION_STEP:
         return {"until": c.guide.reflection_until, "ready": bool(c.guide.reflection_until and c.now >= c.guide.reflection_until)}
     if n == 9:
-        return {"items": p["instructions"], "lookup_url": SFC_LOOKUP_URL}
+        return {"items": [fill(t, c.words) for t in p["instructions"]], "lookup_url": SFC_LOOKUP_URL}
     return {
         "defaults": {
             "amount": int(c.amount), "entity": c.subject["entity_name"], "rate_ea": c.subject.get("rate_ea"),
-            "term_days": c.subject.get("term_days"), "start_date": c.today.isoformat(),
+            "term_days": c.subject.get("term_days"), "start_date": c.today.isoformat(), "symbol": c.subject.get("symbol"),
         }
     }
 
@@ -549,7 +686,7 @@ def answer(c: Context, question_key: str, option: str) -> dict:
     return {"correct": ok, "explanation": fill(q["explain"], c.words)}
 
 
-def refresh(c: Context, amount: Decimal | None, offer_id) -> None:
+def refresh(c: Context, amount: Decimal | None, offer_id, entity_id=None, costs: dict | None = None) -> None:
     """Trae datos nuevos sin perder el avance. Si cambia el monto, se vuelve al paso 3 para revisar todo otra vez."""
     g = c.guide
     _require_open(g)
@@ -560,6 +697,13 @@ def refresh(c: Context, amount: Decimal | None, offer_id) -> None:
         if (new["entity_name"], new["term_days"]) != (g.subject["entity_name"], g.subject["term_days"]):
             raise GuideError("different_offer", "Esa oferta es de otra entidad o plazo: empieza una guía nueva")
         if new["rate_ea"] != g.subject["rate_ea"]:
+            _back_to(g, 4)
+        g.subject = new
+    elif c.is_etf:
+        s = g.subject
+        entity = _broker(c.db, entity_id) if entity_id else {k: s[k] for k in ("entity_name", "entity_type", "entity_code")}
+        new = _etf_subject(c.db, uuid.UUID(s["asset_id"]), entity, costs or s["costs"])
+        if any(new[k] != s[k] for k in ("costs", "entity_name")):  # los números del paso 4 ya son otros
             _back_to(g, 4)
         g.subject = new
     elif not c.is_cdt:
@@ -586,8 +730,19 @@ def _back_to(g: DecisionGuide, step: int) -> None:
         g.reflection_until = None
 
 
+def _check_units(c: Context, amount: Decimal, units: Decimal, start_date: date) -> None:
+    """Para una compra reciente, unidades × precio × TRM debe parecerse a lo pagado: atrapa comas y ceros de más."""
+    price = etf.latest_price(c.db, uuid.UUID(c.subject["asset_id"]))
+    if price is None or c.trm is None or (c.today - start_date).days > 15:
+        return
+    expected = units * price.close * Decimal(str(c.trm["value"]))
+    if not Decimal("0.7") <= expected / amount <= Decimal("1.2"):
+        raise GuideError("units_mismatch", fill("Revisa los datos: esas unidades valdrían cerca de {valor} y escribiste {monto}.", {"valor": int(expected), "monto": int(amount)}))
+
+
 def register(
-    c: Context, *, amount: Decimal, start_date: date, rate_ea: Decimal | None, term_days: int | None, receipt: str | None, why: str | None
+    c: Context, *, amount: Decimal, start_date: date, rate_ea: Decimal | None, term_days: int | None, receipt: str | None, why: str | None,
+    units: Decimal | None = None,
 ) -> DecisionGuide:
     """Paso 10: crea la inversión y la entrada del diario. Los recordatorios salen solos de la fecha de vencimiento."""
     g, s = c.guide, c.guide.subject
@@ -604,6 +759,13 @@ def register(
         # Se recalcula con lo pactado de verdad.
         g.amount = amount
         g.subject = s = {**s, "rate_ea": float(rate_ea), "term_days": term_days}
+    asset_id = None
+    if c.is_etf:
+        if units is None:
+            raise GuideError("missing_data", "Escribe cuántas unidades del ETF recibiste")
+        _check_units(c, amount, units, start_date)
+        asset_id = uuid.UUID(s["asset_id"])
+        g.amount = amount
     texts = _content()["journal"][g.product_type]
     extra: dict = {"razon": why or (reasons(c) or [""])[0]}
     if c.is_cdt:
@@ -613,10 +775,12 @@ def register(
     position = PortfolioPosition(
         user_id=g.user_id, product_type=g.product_type, name=g.title[:120], entity=s["entity_name"][:120], currency="COP", amount_invested=amount,
         rate_ea=rate_ea if c.is_cdt else None, start_date=start_date, maturity_date=maturity, status="activa",
-        notes=f"Comprobante: {receipt}" if receipt else None,
+        notes=f"Comprobante: {receipt}" if receipt else None, asset_id=asset_id, units=units if c.is_etf else None,
     )
     c.db.add(position)
     c.db.flush()
+    if asset_id:
+        etf.value_positions(c.db, c.db.get(Asset, asset_id), c.today)
     invalidation = [fill(t, words) for t in _content()["products"][g.product_type]["invalidation"]]
     c.db.add(
         DecisionJournalEntry(

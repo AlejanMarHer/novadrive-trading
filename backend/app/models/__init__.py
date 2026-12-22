@@ -58,6 +58,7 @@ class InvestorProfile(Base):
     diagnostic_review_months: Mapped[int] = mapped_column(Integer, default=6)
     reflection_hours: Mapped[int] = mapped_column(Integer, default=24)
     reflection_hours_speculative: Mapped[int] = mapped_column(Integer, default=72)
+    ai_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # el usuario aceptó usar IA
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -155,6 +156,8 @@ class PortfolioPosition(Base):
     current_value_date: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(10), default="activa")
     notes: Mapped[str | None] = mapped_column(Text)
+    asset_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey("assets.id", ondelete="SET NULL"))
+    units: Mapped[Decimal | None] = mapped_column(Numeric(20, 8))
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -362,6 +365,7 @@ class AlertPreferences(Base):
     daily_summary_hour: Mapped[int] = mapped_column(Integer, default=8)
     risk_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
     follow_up_alerts: Mapped[bool] = mapped_column(Boolean, default=True)
+    opportunity_alerts: Mapped[bool] = mapped_column(Boolean, default=False)
     max_per_day: Mapped[int] = mapped_column(Integer, default=5)
     updated_at: Mapped[datetime] = _updated()
 
@@ -439,4 +443,93 @@ class BackupFile(Base):
     row_counts: Mapped[dict] = mapped_column(JSONB, default=dict)
     status: Mapped[str] = mapped_column(String(12))
     detail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+# ---------- Fase 3: ETF, uso de APIs e IA ----------
+class Asset(Base):
+    __tablename__ = "assets"
+    __table_args__ = (UniqueConstraint("symbol", name="uq_asset_symbol"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    symbol: Mapped[str] = mapped_column(String(12))
+    name: Mapped[str] = mapped_column(String(160))
+    kind: Mapped[str] = mapped_column(String(10))
+    category: Mapped[str] = mapped_column(String(40))
+    broad: Mapped[bool] = mapped_column(Boolean, default=False)  # ETF amplio: el único tipo con guía para invertir
+    cik: Mapped[str | None] = mapped_column(String(10))
+    expense_ratio: Mapped[Decimal | None] = mapped_column(Rate)
+    expense_source: Mapped[str | None] = mapped_column(Text)
+    expense_url: Mapped[str | None] = mapped_column(Text)
+    expense_as_of: Mapped[date | None] = mapped_column(Date)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    origin: Mapped[str] = mapped_column(String(10), default="sistema")
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = _updated()
+
+
+class PriceHistory(Base):
+    """Cierres diarios en dólares, sin dividendos. Append-only."""
+    __tablename__ = "price_history"
+    __table_args__ = (UniqueConstraint("asset_id", "series", "as_of", name="uq_price_asset_series_date"),)
+    id: Mapped[int] = _big_id()
+    asset_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("assets.id", ondelete="CASCADE"))
+    series: Mapped[int] = mapped_column(Integer, default=1)
+    as_of: Mapped[date] = mapped_column(Date)
+    close: Mapped[Decimal] = mapped_column(Numeric(18, 6))
+    volume: Mapped[int | None] = mapped_column(BigInteger)
+    source: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class Evaluation(Base):
+    """Medidas calculadas por el motor con toda la historia (dividendos incluidos, en pesos)."""
+    __tablename__ = "evaluations"
+    __table_args__ = (UniqueConstraint("asset_id", "as_of", "model_version", name="uq_evaluation"),)
+    id: Mapped[int] = _big_id()
+    asset_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("assets.id", ondelete="CASCADE"))
+    as_of: Mapped[date] = mapped_column(Date)
+    model_version: Mapped[int] = mapped_column(Integer)
+    metrics: Mapped[dict] = mapped_column(JSONB)
+    source: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class Fundamental(Base):
+    __tablename__ = "fundamentals"
+    __table_args__ = (UniqueConstraint("asset_id", "as_of", "filed_at", name="uq_fundamentals"),)
+    id: Mapped[int] = _big_id()
+    asset_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("assets.id", ondelete="CASCADE"))
+    as_of: Mapped[date] = mapped_column(Date)
+    filed_at: Mapped[date] = mapped_column(Date)
+    metrics: Mapped[dict] = mapped_column(JSONB)
+    source: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class ApiUsage(Base):
+    __tablename__ = "api_usage"
+    __table_args__ = (Index("ix_api_usage_provider_created", "provider", "created_at"),)
+    id: Mapped[int] = _big_id()
+    provider: Mapped[str] = mapped_column(String(20))
+    operation: Mapped[str] = mapped_column(String(40))
+    credits: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), default=Decimal("0"))
+    status: Mapped[str] = mapped_column(String(12))
+    detail: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class AiExplanation(Base):
+    __tablename__ = "ai_explanations"
+    __table_args__ = (UniqueConstraint("user_id", "cache_key", name="uq_ai_explanation"),)
+    id: Mapped[uuid.UUID] = _uuid()
+    user_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    cache_key: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(20))
+    content: Mapped[dict] = mapped_column(JSONB)
+    model: Mapped[str] = mapped_column(String(60))
     created_at: Mapped[datetime] = _created()

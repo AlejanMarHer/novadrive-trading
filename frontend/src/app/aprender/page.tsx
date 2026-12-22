@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { Card, Loading, Notice, TextInput } from "@/components/ui";
+import { Lessons } from "@/components/Lessons";
+import { Card, Loading, TextInput } from "@/components/ui";
 import { useApi } from "@/lib/api";
 import type { GlossaryTerm } from "@/lib/types";
 
@@ -10,6 +12,7 @@ const norm = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerC
 function Learn() {
   const g = useApi<{ terms: GlossaryTerm[] }>("/glossary");
   const [q, setQ] = useState("");
+  const lesson = useSearchParams().get("leccion");
 
   useEffect(() => {
     if (g.data && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
@@ -19,10 +22,9 @@ function Learn() {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold">Aprender</h1>
-      <Notice tone="teal">
-        La ruta de lecciones cortas (fondo de emergencia, interés compuesto, inflación, CDT, fondos, ETF, riesgo, criptoactivos y fraudes)
-        llega en la Fase 3. Por ahora tienes el glosario completo.
-      </Notice>
+      <Lessons />
+      {!lesson && <>
+      <h2 className="pt-2 text-base font-semibold text-slate-800">Glosario</h2>
       <TextInput placeholder="Buscar un término (ej.: CDT, inflación)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar en el glosario" />
       {g.loading && <Loading />}
       <div className="space-y-3">
@@ -37,6 +39,7 @@ function Learn() {
           </Card>
         ))}
       </div>
+      </>}
     </div>
   );
 }
@@ -44,7 +47,9 @@ function Learn() {
 export default function Page() {
   return (
     <AppShell>
-      <Learn />
+      <Suspense fallback={<Loading />}>
+        <Learn />
+      </Suspense>
     </AppShell>
   );
 }

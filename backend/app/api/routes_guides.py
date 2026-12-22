@@ -39,7 +39,8 @@ def list_guides(profile: InvestorProfile = Depends(current_profile), db: Session
 @router.post("/guides", status_code=201)
 def start_guide(body: GuideIn, profile: InvestorProfile = Depends(current_profile), db: Session = Depends(get_db)):
     g = guides.create(
-        db, profile, body.product_type, body.amount, offer_id=body.offer_id, fund_id=body.fund_id, goal_id=body.goal_id, horizon_days=body.horizon_days
+        db, profile, body.product_type, body.amount, offer_id=body.offer_id, fund_id=body.fund_id, goal_id=body.goal_id, horizon_days=body.horizon_days,
+        asset_id=body.asset_id, entity_id=body.entity_id, costs=body.costs.model_dump() if body.costs else None,
     )
     return guides.view(guides.Context(db, profile, g, guides.utcnow(), user_today(profile)))
 
@@ -67,7 +68,7 @@ def answer_question(guide_id: uuid.UUID, body: GuideAnswerIn, profile: InvestorP
 @router.post("/guides/{guide_id}/refresh")
 def refresh_guide(guide_id: uuid.UUID, body: GuideRefreshIn, profile: InvestorProfile = Depends(current_profile), db: Session = Depends(get_db)):
     c = _context(guide_id, profile, db)
-    guides.refresh(c, body.amount, body.offer_id)
+    guides.refresh(c, body.amount, body.offer_id, body.entity_id, body.costs.model_dump() if body.costs else None)
     return _view(c)
 
 

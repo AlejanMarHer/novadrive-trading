@@ -85,7 +85,7 @@ def portfolio_summary(profile: InvestorProfile = Depends(current_profile), db: S
     coverage = param_value(params, "fogafin_coverage_cop")
     limits = db.get(UserLimits, profile.user_id)
     lites = [
-        PositionLite(str(r.id), r.product_type, r.name, r.entity, r.currency, r.amount_invested, r.current_value, r.maturity_date)
+        PositionLite(str(r.id), r.product_type, r.name, r.entity, r.currency, r.amount_invested, r.current_value, r.maturity_date, r.asset_id is not None)
         for r in rows
     ]
     today = user_today(profile)

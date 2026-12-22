@@ -3,16 +3,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ApiError, post, useApi } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import type { Goal, Guide } from "@/lib/types";
+import type { Entity, Goal, Guide } from "@/lib/types";
 import { Button, ErrorBox, Field, MoneyInput, Select } from "./ui";
 
-/** Empieza la guía de 10 pasos para una oferta de CDT o un fondo. */
-export function StartGuide({ offerId, fundId, amount: initial, onCancel }: { offerId?: string; fundId?: number; amount: number | null; onCancel: () => void }) {
+/** Empieza la guía de 10 pasos para una oferta de CDT, un fondo o un ETF. */
+export function StartGuide({ offerId, fundId, assetId, amount: initial, onCancel }: { offerId?: string; fundId?: number; assetId?: string; amount: number | null; onCancel: () => void }) {
   const router = useRouter();
   const goals = useApi<Goal[]>("/goals");
   const [amount, setAmount] = useState<number | null>(initial);
   const [goal, setGoal] = useState("");
   const [days, setDays] = useState(180);
+  const brokers = useApi<Entity[]>(assetId ? "/entities?kind=etf" : null);
+  const [broker, setBroker] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
@@ -21,10 +23,12 @@ export function StartGuide({ offerId, fundId, amount: initial, onCancel }: { off
     setError(null);
     try {
       const g = await post<Guide>("/guides", {
-        product_type: offerId ? "cdt" : "fondo_liquidez",
+        product_type: offerId ? "cdt" : assetId ? "etf" : "fondo_liquidez",
         amount,
         offer_id: offerId ?? null,
         fund_id: fundId ?? null,
+        asset_id: assetId ?? null,
+        entity_id: broker || null,
         goal_id: goal || null,
         horizon_days: days,
       });
@@ -40,7 +44,7 @@ export function StartGuide({ offerId, fundId, amount: initial, onCancel }: { off
       <Field label="¿Cuánto piensas invertir?">
         <MoneyInput value={amount} onChange={setAmount} />
       </Field>
-      <Field label="¿Para qué objetivo? (opcional)" hint="Así revisamos que el dinero vuelva a tiempo.">
+      <Field label={assetId ? "¿Para qué objetivo?" : "¿Para qué objetivo? (opcional)"} hint={assetId ? "Un ETF necesita un objetivo a 5 años o más." : "Así revisamos que el dinero vuelva a tiempo."}>
         <Select value={goal} onChange={(e) => setGoal(e.target.value)}>
           <option value="">Sin objetivo</option>
           {(goals.data ?? []).map((g) => (
@@ -50,6 +54,18 @@ export function StartGuide({ offerId, fundId, amount: initial, onCancel }: { off
           ))}
         </Select>
       </Field>
+      {assetId && (
+        <Field label="¿En qué entidad lo harías?" hint="Comisionistas de bolsa y bancos de la lista oficial. Puedes cambiarla después.">
+          <Select value={broker} onChange={(e) => setBroker(e.target.value)}>
+            <option value="">Elige una</option>
+            {(brokers.data ?? []).map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
       {fundId !== undefined && (
         <Field label="¿Cuánto tiempo piensas dejarlo?">
           <Select value={days} onChange={(e) => setDays(Number(e.target.value))}>
@@ -61,7 +77,7 @@ export function StartGuide({ offerId, fundId, amount: initial, onCancel }: { off
         </Field>
       )}
       <div className="flex flex-wrap gap-2 sm:col-span-2">
-        <Button onClick={start} disabled={busy || !amount}>
+        <Button onClick={start} disabled={busy || !amount || Boolean(assetId && !broker)}>
           {busy ? "Preparando…" : "Empezar la guía"}
         </Button>
         <Button variant="secondary" onClick={onCancel}>

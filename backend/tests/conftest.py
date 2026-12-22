@@ -18,7 +18,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 
 ADMIN_URL = os.environ.get("TEST_ADMIN_DATABASE_URL", "postgresql://postgres@127.0.0.1:5433/postgres")
-TEST_DB = "iia_pytest"
+TEST_DB = os.environ.get("TEST_DB_NAME", "iia_pytest")  # un nombre por proceso permite correr archivos en paralelo
 APP_PASSWORD = "clave-solo-para-pruebas"
 ALLOWED = "usuaria@ejemplo.com"
 SUPABASE_URL = "https://proyecto-prueba.supabase.co"
@@ -103,8 +103,9 @@ def database():
         c.execute(f"GRANT CONNECT ON DATABASE \"{TEST_DB}\" TO app_api")
         # Valores sembrados por las migraciones: cada prueba empieza con ellos.
         parameters = c.execute("SELECT value::text, source, source_url, verified_at, status, key FROM app_parameters").fetchall()
+        assets = [r[0] for r in c.execute("SELECT symbol FROM assets")]
     app_url = _db_url(ADMIN_URL, TEST_DB, user="app_api", password=APP_PASSWORD)
-    return {"owner_url": owner_url, "app_url": app_url, "alembic_cfg": cfg, "parameters": parameters}
+    return {"owner_url": owner_url, "app_url": app_url, "alembic_cfg": cfg, "parameters": parameters, "assets": assets}
 
 
 @pytest.fixture(scope="session")
@@ -123,6 +124,9 @@ def app_settings(database):
             "TELEGRAM_BOT_TOKEN": "",
             "TELEGRAM_CHAT_ID": "",
             "BACKUP_ENCRYPTION_KEY": "",
+            "ALPHA_VANTAGE_API_KEY": "",
+            "GEMINI_API_KEY": "",
+            "SEC_EDGAR_USER_AGENT": "",
         }
     )
     from app.core import config, db
@@ -143,7 +147,9 @@ def client(app_settings, database):
     u = make_url(database["owner_url"])
     with psycopg.connect(host=u.host, port=u.port, user=u.username, password=u.password, dbname=u.database, autocommit=True) as c:
         tables = [r[0] for r in c.execute("SELECT relname FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r'")]
-        c.execute("TRUNCATE " + ", ".join(t for t in tables if t not in ("alembic_version", "app_parameters")))
+        # Los activos sembrados se conservan (`assets` no se puede truncar sin arrastrar lo que la referencia).
+        c.execute("TRUNCATE " + ", ".join(t for t in tables if t not in ("alembic_version", "app_parameters", "assets")))
+        c.execute("DELETE FROM assets WHERE symbol <> ALL(%s)", (database["assets"],))
         for row in database["parameters"]:
             c.execute(
                 "UPDATE app_parameters SET value = %s::jsonb, source = %s, source_url = %s, verified_at = %s, status = %s WHERE key = %s", row

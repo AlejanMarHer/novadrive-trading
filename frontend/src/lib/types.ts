@@ -364,7 +364,7 @@ export interface AlertItem {
 
 export interface GuideSummary {
   id: string;
-  product_type: "cdt" | "fondo_liquidez";
+  product_type: "cdt" | "fondo_liquidez" | "etf";
   title: string;
   amount: number;
   status: "en_curso" | "completada" | "cerrada";
@@ -391,7 +391,7 @@ export interface GuideStep<T = unknown> {
 export interface Guide extends GuideSummary {
   steps: GuideStep[];
   blockers: { step: number; text: string; link?: string | null }[];
-  subject: { entity_name: string; term_days?: number; rate_ea?: number; name?: string };
+  subject: { entity_name: string; term_days?: number; rate_ea?: number; name?: string; symbol?: string };
 }
 
 export const PAYMENT_LABELS: Record<string, string> = {
@@ -429,3 +429,91 @@ export const DEBT_LABELS: Record<string, string> = {
   informal: "Préstamo informal",
   otro: "Otra deuda",
 };
+
+// ---------- Fase 3 ----------
+export type AssetClass = "cdt" | "etf" | "accion";
+
+export interface Score {
+  total: number;
+  category: "prioritaria" | "interesante" | "en_observacion" | "no_prioritaria";
+  label: string;
+  text: string;
+  phrase: string;
+  confidence: "alta" | "media" | "baja";
+  confidence_text: string;
+  criteria: { key: string; label: string; weight: number; points: number | null }[];
+}
+
+export interface OpportunityItem {
+  class: AssetClass;
+  horizon: "corto" | "mediano" | "largo";
+  risk: "bajo" | "medio" | "alto";
+  id: string;
+  symbol: string | null;
+  name: string;
+  category_label: string;
+  broad?: boolean;
+  has_guide: boolean;
+  own?: boolean;
+  price?: { close: number; as_of: string; source: string; status: Freshness; kind: string } | null;
+  expense_ratio?: number | null;
+  rate_ea?: number;
+  net_ea?: number;
+  observed_at?: string;
+  evaluated_on?: string | null;
+  evaluation_status?: Freshness;
+  metrics?: Record<string, number> | null;
+  excluded: { code: string; text: string }[];
+  score: Score | null;
+}
+
+export interface Opportunities {
+  classes: { key: AssetClass; title: string; items: OpportunityItem[] }[];
+  traffic_light: Light | null;
+  market_ready: boolean;
+  inflation_status: Freshness;
+}
+
+export interface EtfScenario extends Outcome {
+  key: "pesimista" | "base" | "optimista";
+  costs: number;
+  inflation: number | null;
+}
+
+export interface AssetDetail extends OpportunityItem {
+  amount: number;
+  window_years: number;
+  taxes: { dividend: number; gains: number; unverified: string[] };
+  expense: { ratio: number | null; source: string | null; url: string | null; as_of: string | null } | null;
+  source: string | null;
+  source_url: string | null;
+  chart: { d: string; v: number }[];
+  scenarios: EtfScenario[];
+  worst_amount: number | null;
+  fundamentals: (Record<string, number | null> & { as_of: string; filed_at: string; source: string; source_url: string }) | null;
+}
+
+export interface Lesson {
+  key: string;
+  title: string;
+  summary: string;
+  glossary: string[];
+  unlocks: string | null;
+  paragraphs: string[];
+  example: string;
+  completed_at: string | null;
+  quiz: { key: string; text: string; options: { key: string; text: string }[] }[];
+}
+
+export interface Explained {
+  by: "ia" | "plantilla";
+  content: { resumen: string; puntos: string[]; ojo: string };
+  facts: string[];
+  note: string | null;
+}
+
+export interface Usage {
+  market: { used_today: number; daily_cap: number; configured: boolean };
+  reports: { configured: boolean };
+  ai: { spent_month_usd: number; monthly_cap_usd: number; calls_month: number; tokens_in: number; tokens_out: number; state: "lista" | "sin_clave" | "sin_permiso" | "sin_precio"; enabled: boolean; model: string };
+}

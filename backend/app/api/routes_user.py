@@ -224,7 +224,7 @@ def system_status(profile: InvestorProfile = Depends(current_profile), db: Sessi
     beat = worker.last_success_at if worker else None
     return {
         "database": "ok",
-        "phase": 2,
+        "phase": 3,
         "external_sources": sources_view(db, today),
         "worker": {
             "last_run_at": beat,

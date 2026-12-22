@@ -21,6 +21,7 @@ class PositionLite:
     amount_invested: Decimal
     current_value: Decimal | None
     maturity_date: date | None
+    usd_linked: bool = False  # se registró en pesos, pero su valor se mueve con el dólar (ETF y acciones de EE. UU.)
 
 
 def value_of(p: PositionLite) -> Decimal:
@@ -68,7 +69,9 @@ def summarize(
             if share > max_pct_per_asset:
                 warnings.append({"code": "supera_limite_activo", "position_id": p.id, "name": p.name, "share": float(share)})
 
-    usd_share = usd_total * trm / total if trm is not None and total > 0 else None
+    linked = sum((value_of(p) for p in all_positions if p.usd_linked and p.currency == "COP"), Decimal("0"))
+    exposed = linked + (usd_total * trm if trm is not None else Decimal("0"))
+    usd_share = exposed / total if total > 0 and (trm is not None or not usd_positions) else None
     if max_pct_usd is not None and usd_share is not None and usd_share > max_pct_usd:
         warnings.append({"code": "supera_limite_usd", "share": float(usd_share)})
 

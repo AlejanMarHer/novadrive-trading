@@ -20,6 +20,7 @@ from app.quant.fraud import SFC_LOOKUP_URL, fraud_level, fraud_signals
 from app.schemas import CsvIn, FraudCheckIn, IndicatorIn, OfferIn, OfferOut
 from app.services import csv_import
 from app.services import market_service as market
+from app.services.guide_service import BROKER_TYPES
 from app.services.core import all_parameters, audit, param_value
 from app.services.offers_service import comparison, reference_table
 
@@ -140,13 +141,15 @@ def register_indicator(body: IndicatorIn, profile: InvestorProfile = Depends(cur
 @router.get("/entities", tags=["entidades"])
 def entities(
     q: str = Query(default="", max_length=100),
-    kind: str = Query(default="cdt", pattern="^(cdt|todas)$"),
+    kind: str = Query(default="cdt", pattern="^(cdt|etf|todas)$"),
     profile: InvestorProfile = Depends(current_profile),
     db: Session = Depends(get_db),
 ):
     stmt = select(RegulatedEntity).order_by(RegulatedEntity.entity_type, RegulatedEntity.display_name)
     if kind == "cdt":
         stmt = stmt.where(RegulatedEntity.entity_type.in_(market.DEPOSIT_ENTITY_TYPES))
+    elif kind == "etf":
+        stmt = stmt.where(RegulatedEntity.entity_type.in_(BROKER_TYPES))
     needle, today = market.normalize(q), user_today(profile)
     return [
         market.entity_view(e, today) for e in db.scalars(stmt)

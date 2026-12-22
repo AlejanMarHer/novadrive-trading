@@ -17,7 +17,7 @@ from app.core.config import Settings
 from app.models import Alert, AlertDelivery, AlertPreferences, DecisionGuide, DecisionJournalEntry, InvestorProfile
 from app.quant.portfolio import DEPOSIT_TYPES
 from app.services import market_service as market
-from app.services import telegram
+from app.services import etf_service, telegram
 from app.services.core import all_parameters, param_value
 from app.services.offers_service import active_positions, position_value
 from app.services.today_service import pending_journal_review, today_view
@@ -113,6 +113,9 @@ def generate(db: Session, profile: InvestorProfile, now: datetime) -> list[uuid.
                 link="/portafolio", source="Superintendencia Financiera de Colombia",
                 data_as_of=datetime.fromisoformat(ent["sfc_checked_at"]).replace(tzinfo=timezone.utc),
             ))
+    for c in etf_service.alert_candidates(db, profile, preferences(db, uid), today):
+        as_of = datetime(c["as_of"].year, c["as_of"].month, c["as_of"].day, 21, tzinfo=timezone.utc)  # cierre de la bolsa de Nueva York
+        new.append(create_alert(db, uid, c["kind"], c["key"], c["title"], c["body"], link=c["link"], source=c["source"], data_as_of=as_of))
     db.commit()
     return [a for a in new if a]
 
@@ -147,7 +150,7 @@ def _skip_reason(db: Session, alert: Alert, prefs: AlertPreferences, settings: S
         return "Telegram no está configurado"
     if not prefs.telegram_enabled:
         return "Desactivaste Telegram"
-    allowed = {"resumen": prefs.daily_summary, "riesgo": prefs.risk_alerts, "seguimiento": prefs.follow_up_alerts}
+    allowed = {"resumen": prefs.daily_summary, "riesgo": prefs.risk_alerts, "seguimiento": prefs.follow_up_alerts, "prioritaria": prefs.opportunity_alerts}
     if not allowed.get(alert.kind, True):
         return "Desactivaste este tipo de aviso"
     sent = db.scalar(

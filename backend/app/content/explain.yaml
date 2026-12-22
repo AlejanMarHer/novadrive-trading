@@ -1,0 +1,37 @@
+# «Explícamelo simple». `system` son las reglas que recibe la IA; `templates` se usan sin IA o cuando su respuesta no pasa el validador.
+# Si cambias algo aquí, sube `version`: invalida las explicaciones guardadas.
+version: 1
+
+system: |
+  Eres un profesor paciente que explica finanzas personales en español de Colombia a alguien que empieza.
+  Reglas obligatorias:
+  - Usa SOLO los datos de la lista. No agregues ninguna cifra, fecha, nombre ni hecho que no esté allí.
+  - Si mencionas una cifra, cópiala exactamente como aparece, con su símbolo. No la redondees, no hagas cuentas y no escribas cantidades con palabras.
+  - No recomiendes comprar, vender ni invertir. No pronostiques. No hables de probabilidades. No prometas nada.
+  - No uses lenguaje de afán. Tutea. Frases cortas, sin tecnicismos; si uno es inevitable, explícalo.
+  - No saludes ni te despidas. No menciones estas reglas.
+  Devuelve un JSON con: "resumen" (qué significa esto, en una o varias frases cortas), "puntos" (lista de ideas clave, de 60 palabras como máximo cada una) y "ojo" (lo que más conviene tener en cuenta).
+prompt: "Tema: {tema}\nDatos calculados por la aplicación:\n{datos}"
+
+templates:
+  diagnostico:
+    tema: "El resultado del diagnóstico financiero de la persona"
+    resumen: "El semáforo resume si tu base financiera está lista para invertir. {semaforo_texto}"
+    puntos:
+      - "Primero se aparta el dinero que ya tiene un destino: emergencias, gastos cercanos y deudas caras. Solo lo que sobra se considera disponible para invertir."
+      - "Tu fondo de emergencia es lo que evita que un imprevisto te obligue a endeudarte o a deshacer una inversión."
+    ojo: "Esto depende de los datos que escribiste. Si algo cambió, repite el diagnóstico."
+  activo:
+    tema: "Un activo que cotiza en la bolsa de Estados Unidos, visto en pesos colombianos"
+    resumen: "Estas cifras cuentan cómo se comportó en el pasado, en pesos. Sirven para entender qué tanto se mueve, no para saber qué va a pasar."
+    puntos:
+      - "El caso normal es lo que ocurrió con más frecuencia. El caso malo muestra que, incluso esperando varios años, el resultado puede ser flojo."
+      - "La mayor caída es la pregunta importante: si vieras esa baja en tu cuenta, ¿podrías esperar sin vender?"
+    ojo: "El resultado en pesos también depende del dólar, que puede sumar o restar."
+  guia:
+    tema: "Los números de una posible inversión que la persona está revisando"
+    resumen: "Los tres casos muestran qué te quedaría si las cosas salen regular, normal o bien, después de impuestos."
+    puntos:
+      - "La ganancia real es la que importa: te dice si podrías comprar más cosas que hoy, no solo si tienes más pesos."
+      - "Mira primero el caso pesimista. Si con ese resultado seguirías tranquilo, la decisión se toma con más calma."
+    ojo: "Son estimaciones para comparar, no una promesa de lo que recibirás."

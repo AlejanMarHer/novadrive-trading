@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { ExplainSimple } from "@/components/ExplainSimple";
 import { Term } from "@/components/Term";
 import { Badge, Card, lightPanel, LightBadge, Money, Notice } from "@/components/ui";
 import { formatDate, formatPct } from "@/lib/format";
@@ -29,6 +30,8 @@ export function DiagnosticResultView({ d, advanced }: { d: Diagnostic; advanced:
           ))}
         </ul>
       </section>
+
+      <ExplainSimple kind="diagnostico" />
 
       <Card title="Tu siguiente paso">
         <p className="font-medium text-slate-900">{tx.primary_action.title}</p>
