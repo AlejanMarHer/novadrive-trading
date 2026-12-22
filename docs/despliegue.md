@@ -1,66 +1,82 @@
-# Despliegue (Supabase + Render + Vercel)
+# Despliegue (Supabase + Vercel)
 
-Todo se hace desde tus cuentas. Ningún secreto se pega en el repositorio ni en un chat: solo en el panel de cada servicio.
+Estado actual y cómo rehacerlo. Ningún secreto va en el repositorio ni en un chat: solo en el panel de cada servicio.
 
-## 1. Supabase
+## Qué está desplegado
 
-1. Crea un proyecto en la región **Central EU (Frankfurt)**. Guarda la contraseña de la base en tu gestor de contraseñas.
-2. **Authentication → Sign In / Providers → Email**: desactiva *Allow new users to sign up*. Así nadie puede crearse una cuenta.
-3. **Authentication → Users → Add user**: crea tu usuario con tu correo y una contraseña larga (marca *Auto confirm*).
-4. **Authentication → Multi-Factor**: deja activado **TOTP**. La app te pedirá registrar el código (Google Authenticator, Authy, 1Password…) la primera vez que entres.
-5. **Project Settings → JWT Keys / Signing keys**: usa claves asimétricas (ES256/RS256). La API las lee de `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`.
-6. Recomendado: **Project Settings → Data API**: desactívala. La app no la usa, y aunque estuviera activa, las migraciones dejan a `anon` y `authenticated` sin permisos.
+| Pieza | Dónde | URL |
+|---|---|---|
+| Frontend (Next.js) | Vercel, proyecto `investment-intelligence-ai`, carpeta `frontend` | https://investment-intelligence-ai.vercel.app |
+| API (FastAPI) | Vercel, proyecto `investment-intelligence-api`, carpeta `backend`, región Estocolmo (`arn1`) | https://investment-intelligence-api-rose.vercel.app (`/health`) |
+| Base de datos y acceso | Supabase, proyecto `TradingBot` (eu-north-1) | — |
 
-## 2. Migraciones (desde tu computador)
+Ambos proyectos de Vercel despliegan solos con cada push a `main`. Las vistas previas están desactivadas y protegidas.
 
-Con el usuario dueño y el *Session pooler* (puerto 5432, funciona con IPv4). Copia la cadena de **Connect → Session pooler**:
+## 1. Supabase (acceso)
 
-```bash
-cd backend && MIGRATIONS_DATABASE_URL='postgresql://postgres.<ref>:<clave-db>@aws-0-<region>.pooler.supabase.com:5432/postgres' alembic upgrade head
-```
+1. **Authentication → Sign In / Providers → Email**: desactiva *Allow new users to sign up*.
+2. **Authentication → Users → Add user**: crea tu usuario con el correo autorizado y una contraseña larga (marca *Auto confirm*).
+3. **Authentication → Multi-Factor**: deja activado **TOTP**. La app te pide registrarlo la primera vez.
+4. **Authentication → URL Configuration**: *Site URL* = `https://investment-intelligence-ai.vercel.app`.
+5. La API valida los tokens con las claves públicas (JWKS, ES256) de `https://<ref>.supabase.co/auth/v1/.well-known/jwks.json`.
+6. Recomendado: **Project Settings → Data API**: desactívala. La app no la usa; aun activa, `anon` y `authenticated` no tienen permisos.
 
-Después, en **SQL Editor**, crea el rol de la API con una clave nueva y larga (no la del usuario postgres):
+## 2. Migraciones
+
+Alembic es la única fuente del esquema. Dos formas:
+
+- **Desde tu computador**, con el usuario dueño y el *Session pooler* (puerto 5432):
+  ```bash
+  cd backend && MIGRATIONS_DATABASE_URL='postgresql://postgres.<ref>:<clave-db>@aws-0-<region>.pooler.supabase.com:5432/postgres' alembic upgrade head
+  ```
+- **Sin conexión directa**: genera el SQL y pégalo en el SQL Editor de Supabase (es el mismo esquema; las pruebas lo verifican):
+  ```bash
+  cd backend && MIGRATIONS_DATABASE_URL=postgresql://x@localhost/x alembic upgrade <actual>:head --sql
+  ```
+
+El rol de la API (`app_api`, con clave propia, nunca la del usuario postgres) se crea una sola vez:
 
 ```sql
 CREATE ROLE app_api LOGIN PASSWORD '<clave-larga-nueva>';
 GRANT app_backend TO app_api;
+ALTER ROLE app_api SET statement_timeout = '15s';
 ```
 
-Comprueba que RLS está activo en todas las tablas:
+Comprobación de RLS (todas deben decir `true`):
 
 ```sql
 SELECT relname, relrowsecurity FROM pg_class
 WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY 1;
 ```
 
-Todas deben decir `true`.
+## 3. API en Vercel
 
-## 3. Render (API)
+Proyecto con *Root Directory* `backend`, sin framework (lo define `backend/vercel.json`). Variables de producción:
 
-1. **New → Blueprint** y elige este repositorio. Render lee `render.yaml` y crea `iia-api` en Frankfurt.
-2. Llena las variables marcadas como secretas:
-   - `DATABASE_URL`: *Transaction pooler* (puerto 6543) con el usuario `app_api.<ref>`: `postgresql://app_api.<ref>:<clave-app_api>@aws-0-<region>.pooler.supabase.com:6543/postgres`
-   - `SUPABASE_URL`: `https://<ref>.supabase.co`
-   - `ALLOWED_EMAILS`: tu correo
-   - `FRONTEND_ORIGIN`: la URL de Vercel del paso 4 (puedes volver a cambiarla)
-3. Al terminar, abre `https://<tu-api>.onrender.com/health`: debe decir `{"status":"ok"}`. Si la configuración es insegura (sin MFA, sin correo permitido, origen localhost), la API no arranca y el registro de Render dice por qué.
+| Variable | Valor |
+|---|---|
+| `ENVIRONMENT` | `production` |
+| `DATABASE_URL` | *Transaction pooler* (6543) con `app_api.<ref>` — sensible |
+| `SUPABASE_URL` | `https://<ref>.supabase.co` |
+| `ALLOWED_EMAILS` | tu correo — sensible |
+| `REQUIRE_MFA` | `true` |
+| `FRONTEND_ORIGIN` | `https://investment-intelligence-ai.vercel.app` |
 
-## 4. Vercel (frontend)
+Si la configuración es insegura (sin MFA, sin correo, origen localhost), la API no arranca y el registro de Vercel dice por qué. `/docs` y `/openapi.json` están apagados en producción.
 
-1. **Add New → Project**, importa el repositorio y en **Root Directory** pon `frontend`.
-2. Variables de entorno: `NEXT_PUBLIC_API_URL` (URL de Render), `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Supabase → Project Settings → API).
-3. Despliega. Copia la URL final a `FRONTEND_ORIGIN` en Render.
-4. En Supabase → **Authentication → URL Configuration**, pon la URL de Vercel como *Site URL*.
+## 4. Frontend en Vercel
+
+Proyecto con *Root Directory* `frontend`, Node 22. Variables: `NEXT_PUBLIC_API_URL` (URL de la API), `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (clave *publishable*, pública por diseño). La política CSP solo permite conectarse a esas dos direcciones.
 
 ## 5. Verificación
 
-1. Entra a la URL de Vercel, inicia sesión y registra el TOTP.
-2. Completa el diagnóstico. En Ajustes, registra la tasa de referencia de CDT con su fuente y fecha.
-3. Desde otra cuenta de Supabase o sin MFA, la API debe responder 403. Sin token, 401.
-4. Con la clave pública: `curl 'https://<ref>.supabase.co/rest/v1/investor_profiles' -H 'apikey: <anon>'` no debe devolver datos (error de permisos o Data API desactivada).
+1. `GET /health` de la API → `{"status":"ok"}`. `GET /api/v1/me` sin token → 401.
+2. Entra al frontend, inicia sesión y registra el TOTP.
+3. Completa el diagnóstico. En Ajustes, registra la tasa de referencia de CDT con su fuente y fecha.
+4. Con otra cuenta o sin MFA, la API responde 403.
 
 ## Operación
 
-- **Primera carga lenta:** la API gratuita de Render se duerme; la app muestra «El servidor está despertando…».
 - **Supabase pausado:** si no usas la app por una semana, reanuda el proyecto desde el panel.
-- **Nuevas migraciones:** cada vez que cambie `backend/alembic/versions`, repite el paso 2 (solo `alembic upgrade head`) antes o justo después del despliegue.
+- **Nuevas migraciones:** aplícalas (paso 2) antes de hacer push del código que las necesita.
+- **Alternativa:** `render.yaml` describe cómo correr la API en Render si algún día se prefiere (ADR 0008).

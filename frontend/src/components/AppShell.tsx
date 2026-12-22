@@ -35,7 +35,7 @@ function WakingBanner() {
   if (!waking) return null;
   return (
     <div className="bg-amber-100 px-4 py-2 text-center text-sm text-amber-900" role="status">
-      El servidor está despertando (el plan gratuito se duerme sin uso). Puede tardar hasta un minuto…
+      El servidor está arrancando. Puede tardar unos segundos…
     </div>
   );
 }
