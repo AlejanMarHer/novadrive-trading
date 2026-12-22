@@ -7,7 +7,7 @@ Verificado el 2026-12-15 (ver enlaces en docs/proveedores.md). Los precios de lo
 | Servicio | Plan | Límite que importa |
 |---|---|---|
 | Vercel (frontend) | Hobby, gratis | Solo uso personal y no comercial |
-| Render (API) | Free | Se duerme tras 15 min sin uso; la primera petición tarda ~1 min. La app lo avisa |
+| Vercel (API, funciones Python) | Hobby, gratis | Mismo plan del frontend; arranques en frío de pocos segundos |
 | Supabase (Auth + Postgres) | Free | Se pausa tras una semana de poca actividad. Se reactiva desde el panel sin perder datos. 500 MB |
 | GitHub (código y CI) | Gratis | — |
 
@@ -18,7 +18,6 @@ Verificado el 2026-12-15 (ver enlaces en docs/proveedores.md). Los precios de lo
 | Servicio | Por qué cambia |
 |---|---|
 | Render, background worker | Render no tiene plan gratuito para workers: requiere un plan pago (el más pequeño) |
-| Render, API | Opcional: un plan pago evita que se duerma |
 | Supabase Pro | Opcional: evita la pausa por inactividad y agrega copias diarias |
 | Telegram | Gratis |
 | BanRep / SFC | Datos públicos, gratis |

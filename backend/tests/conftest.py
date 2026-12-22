@@ -82,6 +82,12 @@ def database():
             f"CREATE ROLE app_api LOGIN PASSWORD '{APP_PASSWORD}'; END IF; END $$;"
         )
 
+    # Igual que en Supabase: privilegios por defecto que abren las tablas y secuencias nuevas a
+    # anon y authenticated. Las migraciones deben cerrarlas igualmente.
+    with psycopg.connect(**{**{k: v for k, v in conninfo.items() if v is not None}, "dbname": TEST_DB}, autocommit=True) as c:
+        c.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated")
+        c.execute("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO anon, authenticated")
+
     owner_url = _db_url(ADMIN_URL, TEST_DB)
     from alembic import command
     from alembic.config import Config

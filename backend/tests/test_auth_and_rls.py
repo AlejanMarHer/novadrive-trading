@@ -89,6 +89,22 @@ def test_roles_publicos_de_supabase_sin_acceso(database, role):
             c.execute("RESET ROLE")
 
 
+@pytest.mark.parametrize("role", ["anon", "authenticated"])
+def test_sin_secuencias_ni_privilegios_por_defecto_publicos(database, role):
+    """Las secuencias y las tablas futuras tampoco quedan abiertas (Supabase las abre por defecto)."""
+    with _owner(database) as c:
+        seqs = c.execute(
+            "SELECT count(*) FROM information_schema.role_usage_grants WHERE object_schema='public' AND grantee=%s", (role,)
+        ).fetchone()[0]
+        assert seqs == 0
+        defaults = c.execute(
+            "SELECT count(*) FROM pg_default_acl d JOIN pg_namespace n ON n.oid=d.defaclnamespace, "
+            "aclexplode(d.defaclacl) a WHERE n.nspname='public' AND a.grantee=(SELECT oid FROM pg_roles WHERE rolname=%s)",
+            (role,),
+        ).fetchone()[0]
+        assert defaults == 0
+
+
 def test_rls_deniega_aunque_se_otorgue_un_permiso_por_error(database):
     """Defensa en profundidad: sin política para `authenticated`, RLS devuelve cero filas."""
     with _owner(database) as c:

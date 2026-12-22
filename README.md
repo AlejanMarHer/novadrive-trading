@@ -9,7 +9,7 @@ Aplicación web **privada y de un solo usuario** que ayuda a una persona en Colo
 | Fase | Contenido | Estado |
 |---|---|---|
 | 0 | Arquitectura, ADR, verificación de proveedores | Hecha ([docs/arquitectura.md](docs/arquitectura.md), [docs/adr](docs/adr), [docs/proveedores.md](docs/proveedores.md)) |
-| 1 | «Mi base financiera»: acceso con MFA, diagnóstico, semáforo, capital invertible, objetivos, «¿Qué hago hoy?», glosario, portafolio manual, diario de decisiones | Código y pruebas listos. **Despliegue pendiente**: necesita tus cuentas de Supabase, Render y Vercel ([docs/despliegue.md](docs/despliegue.md)) |
+| 1 | «Mi base financiera»: acceso con MFA, diagnóstico, semáforo, capital invertible, objetivos, «¿Qué hago hoy?», glosario, portafolio manual, diario de decisiones | Hecha y desplegada: frontend y API en Vercel, base de datos y acceso en Supabase ([docs/despliegue.md](docs/despliegue.md)) |
 | 2 | Renta fija guiada (CDT, fondos de liquidez), BanRep/SFC, ofertas CDT manuales, guía de 10 pasos, worker, Telegram, copias de seguridad | Pendiente |
 | 3 | ETF, Twelve Data, SEC EDGAR, explicaciones con Gemini | Pendiente |
 | 4 | Laboratorio especulativo (Binance, solo lectura) | Pendiente |
@@ -22,7 +22,8 @@ Aplicación web **privada y de un solo usuario** que ayuda a una persona en Colo
 backend/    API FastAPI (Python 3.13), motor de diagnóstico, migraciones Alembic (única fuente del esquema y del RLS)
 frontend/   Next.js 15 + TypeScript + Tailwind, móvil primero. Solo habla con la API y con Supabase Auth
 docs/       Arquitectura, ADR, proveedores, costos, instalación, despliegue, guía de usuario
-render.yaml Blueprint de la API en Render (Frankfurt)
+backend/vercel.json  Despliegue de la API en Vercel (Estocolmo)
+render.yaml Alternativa: blueprint de la API en Render
 .env.example Todas las variables, vacías
 ```
 

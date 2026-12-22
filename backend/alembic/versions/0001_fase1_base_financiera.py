@@ -5,6 +5,7 @@ Revises:
 Create Date: 2026-12-15
 """
 import datetime as _dt
+import json
 
 import sqlalchemy as sa
 from alembic import op
@@ -245,7 +246,7 @@ def _security() -> None:
         DO $$ DECLARE r text; BEGIN
           FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
             IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
-              EXECUTE format('REVOKE ALL ON public.alembic_version FROM %I', r);
+              EXECUTE 'REVOKE ALL ON public.alembic_version FROM ' || quote_ident(r);
             END IF;
           END LOOP;
         END $$;
@@ -259,7 +260,7 @@ def _security() -> None:
             DO $$ DECLARE r text; BEGIN
               FOREACH r IN ARRAY ARRAY['anon','authenticated'] LOOP
                 IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
-                  EXECUTE format('REVOKE ALL ON public.{table} FROM %I', r);
+                  EXECUTE 'REVOKE ALL ON public.{table} FROM ' || quote_ident(r);
                 END IF;
               END LOOP;
             END $$;
@@ -328,6 +329,8 @@ PARAMETERS = [
 
 
 def _seed_parameters() -> None:
+    """Inserta los parámetros iniciales. Funciona igual en línea y con `alembic upgrade --sql`
+    (el JSON va como texto convertido a jsonb, que se puede escribir como literal)."""
     table = sa.table(
         "app_parameters",
         sa.column("key", sa.String),
@@ -339,21 +342,19 @@ def _seed_parameters() -> None:
         sa.column("verified_at", sa.Date),
         sa.column("status", sa.String),
     )
-    rows = []
     for key, value, unit, desc, source, url, verified, status in PARAMETERS:
-        rows.append(
-            {
-                "key": key,
-                "value": {"v": value},
-                "unit": unit,
-                "description": desc,
-                "source": source,
-                "source_url": url,
-                "verified_at": _dt.date.fromisoformat(verified) if verified else None,
-                "status": status,
-            }
+        op.execute(
+            table.insert().values(
+                key=key,
+                value=sa.cast(sa.literal(json.dumps({"v": value}), sa.Text), JSONB),
+                unit=unit,
+                description=desc,
+                source=source,
+                source_url=url,
+                verified_at=_dt.date.fromisoformat(verified) if verified else None,
+                status=status,
+            )
         )
-    op.bulk_insert(table, rows)
 
 
 def downgrade() -> None:

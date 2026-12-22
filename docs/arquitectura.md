@@ -10,7 +10,7 @@
    ▲                                     │
    │ solo autenticación                  │ 2. Authorization: Bearer <JWT>
    │                                     ▼
- Frontend Next.js (Vercel) ─────────► API FastAPI (Render, Frankfurt)
+ Frontend Next.js (Vercel) ─────────► API FastAPI (Vercel, Estocolmo)
    no llama a ningún proveedor           │ valida firma (JWKS), audiencia, emisor,
    financiero                            │ correo permitido y MFA en cada petición
                                          ▼
@@ -19,7 +19,7 @@
                               RLS activo en todas las tablas
                               anon/authenticated: sin ningún permiso
 
- Fase 2+: worker (Render, Frankfurt) con cola en Postgres + APScheduler → BanRep, SFC, Telegram…
+ Fase 2+: worker con cola en Postgres + APScheduler → BanRep, SFC, Telegram…
 ```
 
 ## Principios
