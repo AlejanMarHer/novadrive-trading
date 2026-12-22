@@ -17,6 +17,7 @@ export function FreshBadge({ status }: { status: Freshness }) {
 
 /** Estado de una fuente. Recién instalada todavía no se ha consultado: eso no es una falla. */
 export function SourceBadge({ source }: { source: Source }) {
+  if (source.key === "banrep") return <Badge>Se carga a mano</Badge>;
   if (!source.last_success_at && !source.last_error) return <Badge>Esperando primera consulta</Badge>;
   return <FreshBadge status={source.status} />;
 }

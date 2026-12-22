@@ -77,7 +77,7 @@ export function SourcesSection({ status, reload }: { status: SystemStatus | null
                 <a href={s.url} target="_blank" rel="noreferrer noopener" className="font-medium underline">{s.label}</a>
                 <SourceBadge source={s} />
               </div>
-              <p className="text-xs text-slate-500">Dato del {formatDate(s.data_as_of)} · última consulta {formatDateTime(s.last_success_at)}</p>
+              {s.key !== "banrep" && <p className="text-xs text-slate-500">Dato del {formatDate(s.data_as_of)} · última consulta {formatDateTime(s.last_success_at)}</p>}
               {s.last_error && <p className="mt-1 text-xs text-amber-900">{s.last_error}</p>}
               {s.key !== "banrep" && (
                 <Button variant="ghost" className="-ml-4" disabled={!!a.busy} onClick={() => a.run(s.key, async () => {
